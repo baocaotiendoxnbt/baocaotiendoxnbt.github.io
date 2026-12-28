@@ -377,7 +377,8 @@ $('#kinds').onclick=e=>{const b=e.target.closest('button');if(b)setKind(b.datase
 function initGive(){
   A={mine:[],given:null};$('#asgBox').hidden=$('#givenBox').hidden=true;$('#tabN').textContent='';
   $('#tabs').hidden=!canGive()||isPgd();setTab(isPgd()?'give':canGive()&&ls.get('xnbt_muc')!=='rep'?'give':'rep');if(!canGive())return;
-  const w0=monday(D.today);$('#gWeek').innerHTML=[0,1,2,3,4].map(i=>addD(w0,7*i)).map(w=>`<option value="${w}">${wkName(w)}</option>`).join('');$('#gvW').innerHTML='';setKind('tuan');
+  const w0=monday(D.today);$('#gWeek').innerHTML=[0,1,2,3,4].map(i=>addD(w0,7*i)).map(w=>`<option value="${w}">${wkName(w)}</option>`).join('');if(addD(w0,6)===D.today)$('#gWeek').selectedIndex=1; /* Chủ nhật lên kế hoạch cho tuần sau */
+  $('#gvW').innerHTML='';setKind('tuan');
   $('#gTeamBox').hidden=!isPgd();
   $('#gTeam').innerHTML=D.teams.filter(t=>isPgd()?t!==BGD&&D.staff.some(s=>s.team===t):t===me.team).map(t=>`<option>${esc(t)}</option>`).join('');
   $('#gDue').min=$('#gDue').value=D.today;$('#gText').value='';$('#gType').value='bd';gTeam();
