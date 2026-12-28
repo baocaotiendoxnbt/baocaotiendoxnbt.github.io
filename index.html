@@ -42,6 +42,8 @@ button{min-height:46px;border:0;border-radius:10px;padding:0 16px;font-weight:60
 .mats summary::-webkit-details-marker{display:none}.mats summary::after{content:'＋';margin-left:auto;color:var(--blue)}.mats[open] summary::after{content:'－'}.mats[open] summary{margin-bottom:8px}
 .draft{display:flex;gap:10px;align-items:center;justify-content:space-between;border:1.5px solid var(--acc);border-radius:10px;padding:8px 12px;margin-top:10px;font-size:14px}.draft button{flex:none;min-height:40px;padding:0 12px;background:transparent;border:1px solid var(--line);color:var(--ink);font-size:14px}
 .need{border:2px solid var(--bad);border-radius:10px;padding:12px;margin-top:14px;font-size:15px}.need b{display:block;margin-bottom:4px}.need ul{margin:6px 0;padding-left:20px}.need label{margin-top:8px}
+.tag.late{background:var(--bad);color:#fff}#asgList .tag{margin:4px 4px 0 0}.go{flex:none;align-self:center;white-space:nowrap;min-height:44px;padding:0 14px;background:var(--blue);color:#fff;font-size:15px}
+#give summary{cursor:pointer;font-size:18px;font-weight:700}
 .ghost{background:transparent;border:1.5px dashed var(--blue);color:var(--blue)}
 .lead{border:2px solid var(--acc)}.lead h3{color:var(--acc)}
 .chk{display:flex;gap:10px;align-items:center;font-weight:500}.chk input{width:22px;min-height:22px}
@@ -54,7 +56,7 @@ button{min-height:46px;border:0;border-radius:10px;padding:0 16px;font-weight:60
 .tag.ok{background:var(--ok);color:#fff}.tag.bad{background:var(--bad);color:#fff}
 .pct{display:flex;gap:10px;align-items:center}.pct .tag{flex:none;white-space:nowrap;font-size:15px;padding:6px 12px;margin:0}
 [hidden]{display:none!important}
-#mates{margin-top:8px}#mates:empty{display:none}#mates button{background:var(--blue);color:#fff;border-radius:22px;padding:0 14px;min-height:42px;font-weight:500}
+#mates,#gChips{margin-top:8px}#mates:empty,#gChips:empty{display:none}#mates button,#gChips button{background:var(--blue);color:#fff;border-radius:22px;padding:0 14px;min-height:42px;font-weight:500}
 #toast{position:fixed;pointer-events:none;left:50%;bottom:20px;transform:translateX(-50%);color:#fff;padding:12px 18px;border-radius:12px;font-weight:600;display:none;z-index:9;max-width:92vw;text-align:center}
 #load{text-align:center;padding:40px;color:var(--mute)}
 </style>
@@ -77,9 +79,28 @@ button{min-height:46px;border:0;border-radius:10px;padding:0 16px;font-weight:60
 <p class="hint">Máy sẽ nhớ tên của bạn, lần sau không cần nhập lại.</p>
 </form>
 
+<div class="card" id="asgBox" hidden><h3>Việc được giao</h3><div id="asgList"></div></div>
+<details class="card" id="give" hidden><summary>Giao việc</summary>
+<form id="g" autocomplete="off">
+<div id="gTeamBox"><label for="gTeam">Đội / Tổ</label><select id="gTeam"></select></div>
+<label for="gTo">Người nhận <small>(chọn lần lượt từng người)</small></label><select id="gTo"></select>
+<div id="gChips" class="chips"></div>
+<label for="gType">Công trình</label><select id="gType">
+<option value="bd">Bảo dưỡng định kỳ</option>
+<option value="ld">Lắp đặt công trình mới / cải tạo</option>
+<option value="ps">Công trình phát sinh</option>
+</select>
+<div id="gTaskBox"><label for="gTask">Công việc</label><select id="gTask"></select></div>
+<label for="gText" id="gTextL">Nội dung việc</label><textarea id="gText" rows="3" maxlength="500"></textarea>
+<label for="gDue">Hạn xong</label><input type="date" id="gDue" required>
+<button class="primary" type="submit" id="gSend">Giao việc</button>
+</form></details>
+<div class="card" id="givenBox" hidden><h3>Theo dõi việc đã giao</h3><select id="gvF" aria-label="Lọc theo tình trạng"></select><div id="gvList" style="margin-top:8px"></div></div>
+
 <form id="f" class="card" hidden autocomplete="off">
 <h2>Phiếu báo cáo công việc</h2>
 <div class="draft" id="draft" role="status" hidden><span id="draftT"></span><button type="button" id="draftX">Xóa, nhập mới</button></div>
+<div class="draft" id="asgNow" role="status" hidden><span id="asgT"></span><button type="button" id="asgX">Bỏ</button></div>
 <label for="fDate">Ngày làm việc</label><input type="date" id="fDate" required>
 
 <div id="leadBox" class="card lead" hidden style="margin-top:14px">
@@ -171,11 +192,11 @@ function fillNames(){const t=$('#lTeam').value;$('#lName').innerHTML='<option va
 $('#lTeam').onchange=fillNames;
 $('#login').addEventListener('submit',async e=>{e.preventDefault();const id=$('#lName').value;if(!id){toast('Chọn tên của bạn',1);return}
   try{await signIn(id,$('#lPin').value);ls.set('xnbt_me',{id,pin});enter()}catch(err){toast(errMsg(err),1)}});
-$('#out').onclick=()=>{ls.set('xnbt_me',null);me=null;$('#f').hidden=$('#mineBox').hidden=$('#out').hidden=true;$('#login').hidden=false;$('#who').textContent='Xí nghiệp Bảo trì';$('#lPin').value=''};
+$('#out').onclick=()=>{ls.set('xnbt_me',null);me=null;$('#f').hidden=$('#asgBox').hidden=$('#give').hidden=$('#givenBox').hidden=$('#mineBox').hidden=$('#out').hidden=true;$('#login').hidden=false;$('#who').textContent='Xí nghiệp Bảo trì';$('#lPin').value=''};
 
 /* ---------- phiếu ---------- */
 function enter(){
-  $('#load').hidden=$('#login').hidden=true;$('#f').hidden=$('#mineBox').hidden=$('#out').hidden=false;
+  $('#load').hidden=$('#login').hidden=true;$('#out').hidden=false;$('#f').hidden=$('#mineBox').hidden=isPgd();
   $('#who').textContent=`${me.name} · ${me.role} · ${me.team}`;
   $('#leadBox').hidden=!LEAD.includes(me.role);
   const pj=D.projects.filter(p=>!p.team||p.team===me.team||p.team==='Nhiều đội');
@@ -183,15 +204,17 @@ function enter(){
   $('#fProj').hidden=!pj.length;if(!pj.length)$('#fProj').value='*';
   $('#fTask').innerHTML='<option value="">— Chọn công việc —</option>'+D.tasks.filter(t=>t.team===me.team).map(t=>`<option value="${esc(t.id)}">${esc(t.name)}</option>`).join('');
   $('#fPlant').innerHTML='<option value="">— Chọn nhà máy —</option>'+D.plants.map(p=>`<option>${esc(p)}</option>`).join('')+'<option value="*">Khác (tự nhập)</option>';
-  $('#fDate').value=D.today;resetForm();openDraft();loadMine();
+  $('#fDate').value=D.today;resetForm();openDraft();if(!isPgd())loadMine();
+  initGive();loadAsg();
 }
 /* ---------- phiếu nhập dở: lưu trên máy theo từng người, gửi xong thì xóa ---------- */
 const FIELDS=['#fType','#fTask','#fPlant','#fPlantName','#fDev','#fAsset','#fProj','#fProjName','#fPs','#fDone','#fHours','#fPct','#fIssue','#lPresent','#lAssigned','#lPlan','#lIssue'];
+let asg=null;
 const draftKey=()=>'xnbt_nhap_'+me.id;
 const readMats=()=>$$('#mats .mat').map(r=>{const i=r.querySelectorAll('input');return{n:i[0].value.trim(),u:i[1].value.trim(),q:i[2].value}});
 function resetForm(){
   FIELDS.forEach(q=>$(q).value='');$('#fType').value='bd';if($('#fProj').hidden)$('#fProj').value='*';
-  $('#lCheck').checked=false;$('#mates').innerHTML='';$('#mats').innerHTML='';matRow();$('#matBox').open=false;$('#draft').hidden=$('#locNo').hidden=$('#locOff').hidden=true;$('#fWhy').value='';refresh();
+  $('#lCheck').checked=false;$('#mates').innerHTML='';$('#mats').innerHTML='';matRow();$('#matBox').open=false;$('#draft').hidden=$('#locNo').hidden=$('#locOff').hidden=true;$('#fWhy').value='';setAsg(null);refresh();
 }
 function refresh(){onPlant();onType();onPct();fillMates();matCount()}
 function matCount(){const n=readMats().filter(m=>m.n).length;$('#matT').textContent='Vật tư sử dụng'+(n?` (${n})`:'')}
@@ -199,8 +222,8 @@ function saveDraft(){
   if(!me)return;matCount();
   const v={};FIELDS.forEach(q=>v[q]=$(q).value);
   const mates=$$('#mates button').map(b=>b.dataset.id),mats=readMats().filter(m=>m.n||m.u||m.q),check=$('#lCheck').checked;
-  const any=check||mates.length||mats.length||FIELDS.some(q=>q!=='#fType'&&v[q]&&!(q==='#fProj'&&v[q]==='*'));
-  ls.set(draftKey(),any?{date:$('#fDate').value,v,mates,mats,check,rid,ridKey}:null);
+  const any=!!asg||check||mates.length||mats.length||FIELDS.some(q=>q!=='#fType'&&v[q]&&!(q==='#fProj'&&v[q]==='*'));
+  ls.set(draftKey(),any?{date:$('#fDate').value,v,mates,mats,check,asg,rid,ridKey}:null);
 }
 function openDraft(){
   rid=ridKey='';const d=ls.get(draftKey());if(!d||!d.v)return;
@@ -208,7 +231,7 @@ function openDraft(){
   if($('#fProj').hidden)$('#fProj').value='*';
   if(d.date)$('#fDate').value=d.date;$('#lCheck').checked=!!d.check;(d.mates||[]).forEach(addMate);
   if((d.mats||[]).length){$('#mats').innerHTML='';d.mats.forEach(matRow);$('#matBox').open=true}
-  rid=d.rid||'';ridKey=d.ridKey||'';refresh();
+  setAsg(d.asg);rid=d.rid||'';ridKey=d.ridKey||'';refresh();
   $('#draftT').textContent='Đang mở lại phiếu chưa gửi, ngày '+$('#fDate').value.split('-').reverse().join('/');$('#draft').hidden=false;
 }
 $('#f').addEventListener('input',saveDraft);$('#f').addEventListener('change',saveDraft);
@@ -218,7 +241,7 @@ function onType(){const y=type();$('#boxBd').hidden=y!=='bd';$('#boxLd').hidden=
 function onProj(){$('#fProjName').hidden=$('#fProj').value!=='*'}
 function fillMates(){const has=$$('#mates button').map(b=>b.dataset.id),l=D.staff.filter(s=>s.id!==me.id&&!has.includes(s.id)).sort((a,b)=>a.name.localeCompare(b.name,'vi'));
   const g=(n,x)=>x.length?`<optgroup label="${esc(n)}">`+x.map(s=>`<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('')+'</optgroup>':'';
-  $('#fMate').innerHTML=`<option value="">${has.length?'— Chọn thêm người —':'— Chọn người phối hợp —'}</option>`+g(me.team,l.filter(s=>s.team===me.team))+D.teams.filter(t=>t!==me.team).map(t=>g(t,l.filter(s=>s.team===t))).join('')}
+  $('#fMate').innerHTML=`<option value="">${has.length?'— Chọn thêm người —':'— Chọn người phối hợp —'}</option>`+g(me.team,l.filter(s=>s.team===me.team))+D.teams.filter(t=>t!==me.team&&t!==BGD).map(t=>g(t,l.filter(s=>s.team===t))).join('')}
 $('#fMate').onchange=()=>{addMate($('#fMate').value);fillMates()};
 function addMate(id){const s=D.staff.find(x=>x.id===id);if(!s||s.id===me.id)return;const b=document.createElement('button');b.type='button';b.dataset.id=s.id;b.textContent=s.name+' ✕';b.setAttribute('aria-label','Bỏ '+s.name);b.onclick=()=>{b.remove();fillMates();saveDraft()};$('#mates').append(b)}
 function onPlant(){$('#fPlantName').hidden=$('#fPlant').value!=='*'}
@@ -250,7 +273,7 @@ $('#f').addEventListener('submit',async e=>{
   if(work&&$('#fPct').value===''){toast('Chọn tiến độ',1);$('#fPct').focus();return}
   const o={staff:me.id,pin,date:$('#fDate').value,type:y,projectId:pj?pj.id:'',projectName:pname,task,taskName:t?t.name:'',unit:t?t.u:'',
     plant:$('#fPlant').value==='*'?$('#fPlantName').value.trim():$('#fPlant').value,device:$('#fDev').value.trim(),asset:$('#fAsset').value.trim(),done:$('#fDone').value.trim(),hours:$('#fHours').value,mates:$$('#mates button').map(b=>b.dataset.id),pct:work?$('#fPct').value:'',issue:work?$('#fIssue').value.trim():'',
-    lead:hasLead?lead:null,
+    lead:hasLead?lead:null,assign:work&&asg?asg.id:'',
     mats:readMats().filter(m=>m.n)};
   const key=JSON.stringify({...o,pin:''});if(key!==ridKey){rid=newRid();ridKey=key}
   o.rid=rid;saveDraft();
@@ -261,7 +284,7 @@ $('#f').addEventListener('submit',async e=>{
     if(er==='off'){if(!why){toast('Chưa gửi: không bắt được vị trí',1);$('#locOff').scrollIntoView({block:'center'});$('#fWhy').focus({preventScroll:true});return}o.loc.why=why}
     $('#send').textContent='Đang gửi…';const res=await run('submit',o);rid=ridKey='';ls.set(draftKey(),null);if(t)t.done+=(res&&res.qty||0);
     const keep=[y,$('#fPlant').value,$('#fPlantName').value];resetForm();[$('#fType').value,$('#fPlant').value,$('#fPlantName').value]=keep;refresh();
-    toast(o.loc.err?'Đã gửi báo cáo ✓ (không có vị trí, đã ghi lý do)':'Đã gửi báo cáo ✓');loadMine();window.scrollTo({top:0,behavior:'smooth'})}
+    toast(o.loc.err?'Đã gửi báo cáo ✓ (không có vị trí, đã ghi lý do)':'Đã gửi báo cáo ✓');loadMine();loadAsg();window.scrollTo({top:0,behavior:'smooth'})}
   catch(err){toast('Chưa gửi được: '+errMsg(err),1)}
   finally{$('#send').disabled=false;$('#send').textContent='Gửi báo cáo'}
 });
@@ -277,7 +300,77 @@ async function loadMine(){
 }
 $('#mine').onclick=async e=>{const b=e.target.closest('.del');if(!b)return;
   if(!b.dataset.ok){b.dataset.ok=1;b.textContent='Chắc chắn?';setTimeout(()=>{if(b.isConnected){delete b.dataset.ok;b.textContent='Xóa'}},3000);return}
-  try{await run('deleteMine',b.dataset.id,me.id,pin);toast('Đã xóa');loadMine()}catch(err){toast(errMsg(err),1)}};
+  try{await run('deleteMine',b.dataset.id,me.id,pin);toast('Đã xóa');loadMine();loadAsg()}catch(err){toast(errMsg(err),1)}};
+
+/* ---------- giao việc ---------- */
+const BGD='Ban Giám đốc',isPgd=()=>me.role==='PGĐ',canGive=()=>isPgd()||me.role==='Đội trưởng';
+const dmy=d=>d.split('-').reverse().join('/');
+let A={mine:[],given:null},asgAt=0,gRid='',gKey='';
+function setAsg(a){asg=a||null;$('#asgNow').hidden=!asg;$('#asgT').textContent=asg?'Báo cáo cho việc được giao: '+asg.text:''}
+$('#asgX').onclick=()=>{setAsg(null);saveDraft()};
+async function loadAsg(){
+  const id=me.id;asgAt=Date.now();
+  try{const r=await run('getAssigned',id,pin);if(!me||me.id!==id)return;A=r;drawAsg()}
+  catch(e){if(me&&me.id===id&&isPgd()){$('#givenBox').hidden=false;$('#gvList').innerHTML='<span class="hint">'+esc(errMsg(e))+'</span>'}}
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&me&&Date.now()-asgAt>60000)loadAsg()});
+const asgSt=a=>a.st==='Hoàn thành'?'ht':a.late?'qh':a.st==='Chưa làm'?'cl':'dl';
+function asgTag(a){const p=a.pct!==''&&a.st!=='Hoàn thành'?` ${a.pct}%`:'';
+  return `<span class="tag ${a.st==='Hoàn thành'?'ok':a.st==='Vướng mắc'?'bad':''}">${esc(a.st)}${p}</span>`+(a.late?`<span class="tag late">${a.st==='Hoàn thành'?'Trễ hạn':'Quá hạn'}</span>`:'')}
+const what=a=>esc(a.text)+(a.taskName?`<br>${esc(a.taskName)}`:'');
+function drawAsg(){
+  $('#asgBox').hidden=!A.mine.length;
+  $('#asgList').innerHTML=A.mine.map(a=>`<div class="it"><div><b>${esc(a.text)}</b><span>${a.taskName?esc(a.taskName)+'<br>':''}${esc(a.from)} giao · Hạn ${dmy(a.due)}</span><br>${asgTag(a)}</div><button type="button" class="go" data-id="${esc(a.id)}">Báo cáo</button></div>`).join('');
+  $('#givenBox').hidden=!A.given;if(!A.given)return;
+  const n=k=>A.given.filter(a=>asgSt(a)===k).length,cur=$('#gvF').value;
+  $('#gvF').innerHTML=[['','Tất cả',A.given.length],['qh','Quá hạn',n('qh')],['cl','Chưa làm',n('cl')],['dl','Đang làm',n('dl')],['ht','Hoàn thành',n('ht')]].map(x=>`<option value="${x[0]}">${x[1]} (${x[2]})</option>`).join('');
+  $('#gvF').value=cur;drawGiven();
+}
+function drawGiven(){
+  const k=$('#gvF').value,o=['qh','cl','dl','ht'];
+  $('#gvList').innerHTML=A.given.filter(a=>!k||asgSt(a)===k).sort((a,b)=>o.indexOf(asgSt(a))-o.indexOf(asgSt(b))).map(a=>`<div class="it"><div><b>${esc(a.to)} ${asgTag(a)}</b><span>${what(a)}<br>${isPgd()?esc(a.team)+' · ':''}${esc(a.from)} giao · Hạn ${dmy(a.due)}${a.at?`<br>Báo cáo ${dmy(a.at)}${a.done?': '+esc(a.done):''}`:''}${a.issue?'<br>Vướng mắc: '+esc(a.issue):''}</span></div>${a.mine&&a.st!=='Hoàn thành'?`<button type="button" class="del" data-id="${esc(a.id)}">Hủy</button>`:''}</div>`).join('')||'<span class="hint">Không có việc nào.</span>';
+}
+$('#gvF').onchange=drawGiven;
+/* bấm hai lần mới thực hiện, tránh chạm nhầm */
+function twice(b,ask,txt){if(b.dataset.ok)return true;b.dataset.ok=1;b.textContent=ask;setTimeout(()=>{if(b.isConnected){delete b.dataset.ok;b.textContent=txt}},4000);return false}
+$('#gvList').onclick=async e=>{const b=e.target.closest('.del');if(!b||!twice(b,'Chắc chắn?','Hủy'))return;
+  try{await run('cancelAssign',b.dataset.id,me.id,pin);toast('Đã hủy việc')}catch(err){toast(errMsg(err),1)}loadAsg()};
+$('#asgList').onclick=e=>{const b=e.target.closest('.go'),a=b&&A.mine.find(x=>x.id===b.dataset.id);if(!a)return;
+  const d=ls.get(draftKey());
+  if(!(d&&d.asg&&d.asg.id===a.id)){
+    if(d&&!b.dataset.ok)toast('Phiếu đang nhập dở sẽ bị xóa. Bấm lần nữa để tiếp tục.',1);
+    if(d&&!twice(b,'Xóa phiếu dở?','Báo cáo'))return;
+    rid=ridKey='';ls.set(draftKey(),null);resetForm();$('#fDate').value=D.today;loadMine();
+    $('#fType').value=a.type;
+    if(a.type==='bd')$('#fTask').value=[...$('#fTask').options].some(x=>x.value===a.task)?a.task:'';
+    else if(a.type==='ld'){$('#fProj').value='*';$('#fProjName').value=a.text}
+    else $('#fPs').value=a.text;
+    setAsg({id:a.id,text:a.text});refresh();b.textContent='Báo cáo';delete b.dataset.ok}
+  $('#f').scrollIntoView({behavior:'smooth'})};
+function initGive(){
+  A={mine:[],given:null};$('#asgBox').hidden=$('#givenBox').hidden=true;$('#give').hidden=!canGive();if(!canGive())return;
+  $('#give').open=isPgd();$('#gTeamBox').hidden=!isPgd();
+  $('#gTeam').innerHTML=D.teams.filter(t=>isPgd()?t!==BGD&&D.staff.some(s=>s.team===t):t===me.team).map(t=>`<option>${esc(t)}</option>`).join('');
+  $('#gDue').min=$('#gDue').value=D.today;$('#gText').value='';$('#gType').value='bd';gTeam();
+}
+function gTeam(){const t=$('#gTeam').value;$('#gChips').innerHTML='';$('#gTask').innerHTML='<option value="">— Chọn công việc (nếu có) —</option>'+D.tasks.filter(x=>x.team===t).map(x=>`<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('');gPeople();gKind()}
+const gIds=()=>$$('#gChips button').map(b=>b.dataset.id);
+const gRest=()=>D.staff.filter(s=>s.team===$('#gTeam').value&&s.id!==me.id&&!gIds().includes(s.id)).sort((a,b)=>a.name.localeCompare(b.name,'vi'));
+function gPeople(){const l=gRest(),has=gIds().length;$('#gTo').innerHTML=`<option value="">${has?'— Chọn thêm người —':'— Chọn người nhận —'}</option>`+l.map(s=>`<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('')+(l.length>1?`<option value="*">${has?'Tất cả người còn lại':'Tất cả người trong đội'}</option>`:'')}
+$('#gTo').onchange=()=>{const v=$('#gTo').value;(v==='*'?gRest():gRest().filter(s=>s.id===v)).forEach(s=>{const b=document.createElement('button');b.type='button';b.dataset.id=s.id;b.textContent=s.name+' ✕';b.setAttribute('aria-label','Bỏ '+s.name);b.onclick=()=>{b.remove();gPeople()};$('#gChips').append(b)});gPeople()};
+function gKind(){const bd=$('#gType').value==='bd';$('#gTaskBox').hidden=!bd;$('#gTextL').textContent=bd?'Nội dung việc':'Tên công trình, nội dung việc'}
+$('#gTeam').onchange=gTeam;$('#gType').onchange=gKind;
+$('#g').addEventListener('submit',async e=>{e.preventDefault();
+  const bd=$('#gType').value==='bd',t=bd&&D.tasks.find(x=>x.id===$('#gTask').value);
+  const o={staff:me.id,to:gIds(),type:$('#gType').value,task:t?t.id:'',taskName:t?t.name:'',text:$('#gText').value.trim(),due:$('#gDue').value};
+  if(!o.to.length){toast('Chọn người nhận',1);return}
+  if(!o.text){toast('Nhập nội dung việc',1);$('#gText').focus();return}
+  const k=JSON.stringify(o);if(k!==gKey){gKey=k;gRid=newRid()}
+  $('#gSend').disabled=true;$('#gSend').textContent='Đang giao…';
+  try{const r=await run('assign',{...o,pin,rid:gRid});gKey='';toast('Đã giao việc cho '+r.n+' người ✓');$('#gChips').innerHTML='';$('#gText').value='';$('#gTask').value='';gPeople();loadAsg()}
+  catch(err){toast('Chưa giao được: '+errMsg(err),1)}
+  finally{$('#gSend').disabled=false;$('#gSend').textContent='Giao việc'}
+});
 
 /* ---------- khởi động ---------- */
 run('getInit').then(async d=>{
