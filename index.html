@@ -41,6 +41,7 @@ button{min-height:46px;border:0;border-radius:10px;padding:0 16px;font-weight:60
 .mats summary{min-height:46px;display:flex;align-items:center;gap:8px;border:1.5px solid var(--line);border-radius:10px;padding:9px 12px;font-weight:600;cursor:pointer;margin-top:14px;list-style:none}
 .mats summary::-webkit-details-marker{display:none}.mats summary::after{content:'＋';margin-left:auto;color:var(--blue)}.mats[open] summary::after{content:'－'}.mats[open] summary{margin-bottom:8px}
 .draft{display:flex;gap:10px;align-items:center;justify-content:space-between;border:1.5px solid var(--acc);border-radius:10px;padding:8px 12px;margin-top:10px;font-size:14px}.draft button{flex:none;min-height:40px;padding:0 12px;background:transparent;border:1px solid var(--line);color:var(--ink);font-size:14px}
+.need{border:2px solid var(--bad);border-radius:10px;padding:12px;margin-top:14px;font-size:15px}.need b{display:block;margin-bottom:4px}.need ul{margin:6px 0;padding-left:20px}.need label{margin-top:8px}
 .ghost{background:transparent;border:1.5px dashed var(--blue);color:var(--blue)}
 .lead{border:2px solid var(--acc)}.lead h3{color:var(--acc)}
 .chk{display:flex;gap:10px;align-items:center;font-weight:500}.chk input{width:22px;min-height:22px}
@@ -127,8 +128,19 @@ button{min-height:46px;border:0;border-radius:10px;padding:0 16px;font-weight:60
 <button type="button" class="ghost" id="addMat">+ Thêm vật tư</button>
 </details>
 <label for="fIssue">Vướng mắc (ghi chú)</label><textarea id="fIssue" rows="2"></textarea>
+<div class="need" id="locNo" role="alert" hidden><b>Cần bật vị trí để gửi báo cáo</b>
+Phiếu chưa được gửi, nội dung vẫn còn nguyên. Hãy cho phép vị trí rồi bấm gửi lại:
+<ul>
+<li><b style="display:inline">Android (Chrome):</b> bật Vị trí của máy. Bấm biểu tượng bên trái địa chỉ trang, chọn Quyền, bật Vị trí.</li>
+<li><b style="display:inline">iPhone:</b> vào Cài đặt, Quyền riêng tư &amp; Bảo mật, Dịch vụ định vị, bật lên rồi chọn Safari, Trong khi dùng ứng dụng.</li>
+<li><b style="display:inline">Mở từ Zalo, Facebook:</b> hãy mở lại trang bằng Chrome hoặc Safari.</li>
+</ul>
+Làm xong mà vẫn báo như vậy thì tải lại trang.</div>
+<div class="need" id="locOff" role="alert" hidden><b>Máy không bắt được vị trí</b>
+Kiểm tra đã bật Vị trí (GPS), ra chỗ thoáng rồi bấm gửi lại. Nếu vẫn không được, ghi lý do để gửi:
+<label for="fWhy">Lý do không có vị trí</label><input id="fWhy" maxlength="300" placeholder="VD: đang ở trong nhà trạm, không có sóng GPS"></div>
 <button class="primary" type="submit" id="send">Gửi báo cáo</button>
-<p class="hint">📍 Phiếu ghi lại vị trí của bạn lúc bấm gửi. Khi điện thoại hỏi quyền vị trí, hãy bấm <b>Cho phép</b>.</p>
+<p class="hint">📍 Phiếu ghi lại vị trí của bạn lúc bấm gửi. Phải bật vị trí mới gửi được. Khi điện thoại hỏi quyền vị trí, hãy bấm <b>Cho phép</b>.</p>
 </form>
 
 <div class="card" id="mineBox" hidden><h3 id="mineH">Đã gửi hôm nay</h3><div id="mine"></div></div>
@@ -179,7 +191,7 @@ const draftKey=()=>'xnbt_nhap_'+me.id;
 const readMats=()=>$$('#mats .mat').map(r=>{const i=r.querySelectorAll('input');return{n:i[0].value.trim(),u:i[1].value.trim(),q:i[2].value}});
 function resetForm(){
   FIELDS.forEach(q=>$(q).value='');$('#fType').value='bd';if($('#fProj').hidden)$('#fProj').value='*';
-  $('#lCheck').checked=false;$('#mates').innerHTML='';$('#mats').innerHTML='';matRow();$('#matBox').open=false;$('#draft').hidden=true;refresh();
+  $('#lCheck').checked=false;$('#mates').innerHTML='';$('#mats').innerHTML='';matRow();$('#matBox').open=false;$('#draft').hidden=$('#locNo').hidden=$('#locOff').hidden=true;$('#fWhy').value='';refresh();
 }
 function refresh(){onPlant();onType();onPct();fillMates();matCount()}
 function matCount(){const n=readMats().filter(m=>m.n).length;$('#matT').textContent='Vật tư sử dụng'+(n?` (${n})`:'')}
@@ -216,11 +228,11 @@ $('#fHours').innerHTML='<option value="">— Chọn giờ công —</option>'+Ar
 $('#fPct').innerHTML='<option value="">— Chọn tiến độ —</option>'+Array.from({length:11},(_,i)=>i*10).map(n=>`<option value="${n}">${n}%</option>`).join('');
 function onTask(){const t=type()==='bd'&&D.tasks.find(x=>x.id===$('#fTask').value);$('#tInfo').textContent=!t?'':t.tg?`Kế hoạch 2027: ${fmt(t.tg)} ${t.u} · Đã làm: ${fmt(t.done)} (${fmt(t.done/t.tg*100)}%)`:`Theo thực tế phát sinh · Đã làm: ${fmt(t.done)} ${t.u}`}
 $('#fTask').onchange=onTask;$('#fDate').onchange=loadMine;
-/* Vị trí lúc gửi: thử GPS chính xác, không được thì lấy vị trí gần đúng; luôn trả về để không chặn việc gửi phiếu. */
+/* Vị trí lúc gửi: thử GPS chính xác, không được thì lấy vị trí gần đúng. denied = chưa cho phép (kể cả chưa trả lời câu hỏi), off = không bắt được. */
 function getLoc(){
   if(!navigator.geolocation)return Promise.resolve({err:'off'});
   const ask=(hi,ms)=>new Promise(ok=>{try{navigator.geolocation.getCurrentPosition(p=>ok({lat:p.coords.latitude,lng:p.coords.longitude,acc:p.coords.accuracy}),e=>ok({err:e.code===1?'denied':'off'}),{enableHighAccuracy:hi,timeout:ms,maximumAge:hi?0:60000})}catch(e){ok({err:'off'})}});
-  return Promise.race([ask(true,10000).then(r=>r.err==='off'?ask(false,5000):r),new Promise(ok=>setTimeout(()=>ok({err:'off'}),25000))]);
+  return Promise.race([ask(true,10000).then(r=>r.err==='off'?ask(false,5000):r),new Promise(ok=>setTimeout(()=>ok({err:'denied'}),30000))]);
 }
 function matRow(m){const d=document.createElement('div');d.className='mat';d.innerHTML='<input placeholder="Tên vật tư" aria-label="Tên vật tư"><input placeholder="ĐVT" aria-label="Đơn vị tính"><input type="number" step="any" min="0" placeholder="SL" inputmode="decimal" aria-label="Số lượng"><button type="button" aria-label="Xóa dòng">✕</button>';if(m)d.querySelectorAll('input').forEach((x,i)=>x.value=[m.n,m.u,m.q][i]||'');d.querySelector('button').onclick=()=>{d.remove();saveDraft()};$('#mats').append(d)}
 $('#addMat').onclick=()=>matRow();
@@ -243,9 +255,13 @@ $('#f').addEventListener('submit',async e=>{
   const key=JSON.stringify({...o,pin:''});if(key!==ridKey){rid=newRid();ridKey=key}
   o.rid=rid;saveDraft();
   $('#send').disabled=true;$('#send').textContent='Đang lấy vị trí…';
-  try{o.loc=await getLoc();$('#send').textContent='Đang gửi…';const res=await run('submit',o);rid=ridKey='';ls.set(draftKey(),null);if(t)t.done+=(res&&res.qty||0);
+  try{o.loc=await getLoc();const er=o.loc.err,why=$('#fWhy').value.trim();
+    $('#locNo').hidden=er!=='denied';$('#locOff').hidden=er!=='off';
+    if(er==='denied'){toast('Chưa gửi: cần bật vị trí',1);$('#locNo').scrollIntoView({block:'center'});return}
+    if(er==='off'){if(!why){toast('Chưa gửi: không bắt được vị trí',1);$('#locOff').scrollIntoView({block:'center'});$('#fWhy').focus({preventScroll:true});return}o.loc.why=why}
+    $('#send').textContent='Đang gửi…';const res=await run('submit',o);rid=ridKey='';ls.set(draftKey(),null);if(t)t.done+=(res&&res.qty||0);
     const keep=[y,$('#fPlant').value,$('#fPlantName').value];resetForm();[$('#fType').value,$('#fPlant').value,$('#fPlantName').value]=keep;refresh();
-    toast(o.loc.err?'Đã gửi báo cáo ✓ (không có vị trí)':'Đã gửi báo cáo ✓ Có kèm vị trí');loadMine();window.scrollTo({top:0,behavior:'smooth'})}
+    toast(o.loc.err?'Đã gửi báo cáo ✓ (không có vị trí, đã ghi lý do)':'Đã gửi báo cáo ✓ Có kèm vị trí');loadMine();window.scrollTo({top:0,behavior:'smooth'})}
   catch(err){toast('Chưa gửi được: '+errMsg(err),1)}
   finally{$('#send').disabled=false;$('#send').textContent='Gửi báo cáo'}
 });
