@@ -48,7 +48,7 @@ button{min-height:46px;border:0;border-radius:10px;padding:0 16px;font-weight:60
 .del{background:transparent;color:var(--bad);border:1.5px solid var(--line);padding:0 12px;min-height:40px}
 .tag{display:inline-block;font-size:12px;font-weight:600;border-radius:6px;padding:1px 7px;margin-left:4px;background:var(--line)}
 .tag.ok{background:var(--ok);color:#fff}.tag.bad{background:var(--bad);color:#fff}
-.pct{display:flex;gap:10px;align-items:center}.pct input{max-width:140px}.pct .tag{font-size:15px;padding:6px 12px;margin:0}
+.pct{display:flex;gap:10px;align-items:center}.pct .tag{flex:none;white-space:nowrap;font-size:15px;padding:6px 12px;margin:0}
 [hidden]{display:none!important}
 #mates{margin-top:8px}#mates:empty{display:none}#mates button{background:var(--blue);color:#fff;border-radius:22px;padding:0 14px;min-height:42px;font-weight:500}
 #toast{position:fixed;pointer-events:none;left:50%;bottom:20px;transform:translateX(-50%);color:#fff;padding:12px 18px;border-radius:12px;font-weight:600;display:none;z-index:9;max-width:92vw;text-align:center}
@@ -113,11 +113,11 @@ button{min-height:46px;border:0;border-radius:10px;padding:0 16px;font-weight:60
 </div>
 <label for="fDone">Công việc đã thực hiện</label>
 <textarea id="fDone" rows="3" placeholder="Ghi cụ thể những việc đã làm trong ngày"></textarea>
-<label for="fHours">Giờ công</label><input type="number" id="fHours" min="0" max="24" step="0.5" inputmode="decimal">
+<label for="fHours">Giờ công</label><select id="fHours"></select>
 <label for="fMate">Người phối hợp <small>(chọn lần lượt từng người)</small></label><select id="fMate"></select>
 <div id="mates" class="chips"></div>
-<label for="fPct">Tiến độ (%)</label>
-<div class="pct"><input type="number" id="fPct" min="0" max="100" step="1" inputmode="numeric" placeholder="0 – 100"><span class="tag ok" id="pctOk" role="status" hidden>✓ Hoàn thành</span></div>
+<label for="fPct">Tiến độ</label>
+<div class="pct"><select id="fPct"></select><span class="tag ok" id="pctOk" role="status" hidden>✓ Hoàn thành</span></div>
 <label>Vật tư sử dụng</label>
 <div id="mats"></div>
 <button type="button" class="ghost" id="addMat">+ Thêm vật tư</button>
@@ -178,7 +178,9 @@ function fillMates(){const has=$$('#mates button').map(b=>b.dataset.id),l=D.staf
 $('#fMate').onchange=()=>{const s=D.staff.find(x=>x.id===$('#fMate').value);if(!s)return;const b=document.createElement('button');b.type='button';b.dataset.id=s.id;b.textContent=s.name+' ✕';b.setAttribute('aria-label','Bỏ '+s.name);b.onclick=()=>{b.remove();fillMates()};$('#mates').append(b);fillMates()};
 function onPlant(){$('#fPlantName').hidden=$('#fPlant').value!=='*'}
 function onPct(){$('#pctOk').hidden=$('#fPct').value===''||+$('#fPct').value!==100}
-$('#fType').onchange=onType;$('#fProj').onchange=onProj;$('#fPlant').onchange=onPlant;$('#fPct').oninput=onPct;
+$('#fType').onchange=onType;$('#fProj').onchange=onProj;$('#fPlant').onchange=onPlant;$('#fPct').onchange=onPct;
+$('#fHours').innerHTML='<option value="">— Chọn giờ công —</option>'+Array.from({length:24},(_,i)=>(i+1)/2).map(h=>`<option value="${h}">${String(h).replace('.',',')} giờ</option>`).join('');
+$('#fPct').innerHTML='<option value="">— Chọn tiến độ —</option>'+Array.from({length:11},(_,i)=>i*10).map(n=>`<option value="${n}">${n}%</option>`).join('');
 function onTask(){const t=type()==='bd'&&D.tasks.find(x=>x.id===$('#fTask').value);$('#tInfo').textContent=!t?'':t.tg?`Kế hoạch 2027: ${fmt(t.tg)} ${t.u} · Đã làm: ${fmt(t.done)} (${fmt(t.done/t.tg*100)}%)`:`Theo thực tế phát sinh · Đã làm: ${fmt(t.done)} ${t.u}`}
 $('#fTask').onchange=onTask;$('#fDate').onchange=loadMine;
 /* Vị trí lúc gửi: thử GPS chính xác, không được thì lấy vị trí gần đúng; luôn trả về để không chặn việc gửi phiếu. */
@@ -200,7 +202,7 @@ $('#f').addEventListener('submit',async e=>{
   const work=!!(task||pname),need=y==='bd'?'Chọn công việc':y==='ld'?'Chọn hoặc nhập tên công trình':'Nhập công trình phát sinh';
   const typed=['#fDone','#fHours','#fPct','#fIssue'].concat(y==='bd'?['#fDev','#fAsset']:[]).some(q=>$(q).value.trim());
   if(!work&&(!hasLead||typed)){toast(need+(isLead&&!hasLead?' hoặc nhập phần điều hành':''),1);return}
-  if(work&&$('#fPct').value===''){toast('Nhập tiến độ (%)',1);$('#fPct').focus();return}
+  if(work&&$('#fPct').value===''){toast('Chọn tiến độ',1);$('#fPct').focus();return}
   const o={staff:me.id,pin,date:$('#fDate').value,type:y,projectId:pj?pj.id:'',projectName:pname,task,taskName:t?t.name:'',unit:t?t.u:'',
     plant:$('#fPlant').value==='*'?$('#fPlantName').value.trim():$('#fPlant').value,device:$('#fDev').value.trim(),asset:$('#fAsset').value.trim(),done:$('#fDone').value.trim(),hours:$('#fHours').value,mates:$$('#mates button').map(b=>b.dataset.id),pct:work?$('#fPct').value:'',issue:work?$('#fIssue').value.trim():'',
     lead:hasLead?lead:null,
