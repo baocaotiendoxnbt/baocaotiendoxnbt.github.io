@@ -90,12 +90,11 @@ button{min-height:46px;border:0;border-radius:10px;padding:0 16px;font-weight:60
 <textarea id="lIssue" rows="2"></textarea>
 </div>
 
-<label>Công trình</label>
-<div class="chips">
-<input type="radio" name="ty" id="ty1" value="bd" checked><label for="ty1">Bảo dưỡng định kỳ</label>
-<input type="radio" name="ty" id="ty2" value="ld"><label for="ty2">Lắp đặt công trình mới / cải tạo</label>
-<input type="radio" name="ty" id="ty3" value="ps"><label for="ty3">Công trình phát sinh</label>
-</div>
+<label for="fType">Công trình</label><select id="fType">
+<option value="bd">Bảo dưỡng định kỳ</option>
+<option value="ld">Lắp đặt công trình mới / cải tạo</option>
+<option value="ps">Công trình phát sinh</option>
+</select>
 <div id="boxBd">
 <label for="fTask">Công việc</label><select id="fTask"></select>
 <div class="hint" id="tInfo"></div>
@@ -170,7 +169,7 @@ function enter(){
   onPlant();onType();loadMine();
   $('#mates').innerHTML='';fillMates();
 }
-const type=()=>document.querySelector('input[name=ty]:checked').value;
+const type=()=>$('#fType').value;
 function onType(){const y=type();$('#boxBd').hidden=y!=='bd';$('#boxLd').hidden=y!=='ld';$('#boxPs').hidden=y!=='ps';onProj();onTask()}
 function onProj(){$('#fProjName').hidden=$('#fProj').value!=='*'}
 function fillMates(){const has=$$('#mates button').map(b=>b.dataset.id),l=D.staff.filter(s=>s.id!==me.id&&!has.includes(s.id)).sort((a,b)=>a.name.localeCompare(b.name,'vi'));
@@ -179,7 +178,7 @@ function fillMates(){const has=$$('#mates button').map(b=>b.dataset.id),l=D.staf
 $('#fMate').onchange=()=>{const s=D.staff.find(x=>x.id===$('#fMate').value);if(!s)return;const b=document.createElement('button');b.type='button';b.dataset.id=s.id;b.textContent=s.name+' ✕';b.setAttribute('aria-label','Bỏ '+s.name);b.onclick=()=>{b.remove();fillMates()};$('#mates').append(b);fillMates()};
 function onPlant(){$('#fPlantName').hidden=$('#fPlant').value!=='*'}
 function onPct(){$('#pctOk').hidden=$('#fPct').value===''||+$('#fPct').value!==100}
-$$('input[name=ty]').forEach(r=>r.onchange=onType);$('#fProj').onchange=onProj;$('#fPlant').onchange=onPlant;$('#fPct').oninput=onPct;
+$('#fType').onchange=onType;$('#fProj').onchange=onProj;$('#fPlant').onchange=onPlant;$('#fPct').oninput=onPct;
 function onTask(){const t=type()==='bd'&&D.tasks.find(x=>x.id===$('#fTask').value);$('#tInfo').textContent=!t?'':t.tg?`Kế hoạch 2027: ${fmt(t.tg)} ${t.u} · Đã làm: ${fmt(t.done)} (${fmt(t.done/t.tg*100)}%)`:`Theo thực tế phát sinh · Đã làm: ${fmt(t.done)} ${t.u}`}
 $('#fTask').onchange=onTask;$('#fDate').onchange=loadMine;
 /* Vị trí lúc gửi: thử GPS chính xác, không được thì lấy vị trí gần đúng; luôn trả về để không chặn việc gửi phiếu. */
