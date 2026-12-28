@@ -10,12 +10,22 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest.webmanifest">
+<script>
+/* mở trang hoặc quay lại trang: có bản mới thì tự tải lại, không đụng tới phiếu đang nhập */
+(function(){var V='20';
+function chk(){fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V}).then(function(t){t=t.trim();
+  if(!/^\d+$/.test(t)||t===V||sessionStorage.getItem('xnbt_v')===t)return;
+  var b=document.querySelector('#send'),g=document.querySelector('#gSend');
+  if((b&&b.disabled)||(g&&g.disabled)||[].some.call(document.querySelectorAll('#gItems .tx'),function(x){return x.value.trim()}))return;
+  sessionStorage.setItem('xnbt_v',t);location.replace(location.pathname+'?v='+t)}).catch(function(){})}
+chk();document.addEventListener('visibilitychange',function(){if(!document.hidden)chk()});
+document.addEventListener('DOMContentLoaded',function(){var p=document.createElement('p');p.textContent='Phiên bản '+V;p.style.cssText='text-align:center;color:var(--mute);font-size:13px;margin:0;padding:0 0 24px';document.body.appendChild(p)})})();
+</script>
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#f4f8fb;--card:#fff;--ink:#0b1b28;--mute:#4b6070;--line:#d5e1ea;--blue:#0b5cad;--deep:#073b6e;--acc:#ff7a00;--ok:#0a8f5a;--bad:#d23b2a}
-@media(prefers-color-scheme:dark){:root{--bg:#07141f;--card:#0d2131;--ink:#e8f1f8;--mute:#9bb3c4;--line:#1f3a50;--deep:#0a2a47}}
+:root{color-scheme:light;--bg:#f4f8fb;--card:#fff;--ink:#0b1b28;--mute:#4b6070;--line:#d5e1ea;--blue:#0b5cad;--deep:#073b6e;--acc:#ff7a00;--ok:#0a8f5a;--bad:#d23b2a}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Be Vietnam Pro",system-ui,sans-serif}
 header{background:var(--deep);color:#fff;padding:16px}
@@ -51,6 +61,7 @@ button{min-height:46px;border:0;border-radius:10px;padding:0 16px;font-weight:60
 .wk{display:flex;gap:10px;justify-content:space-between;align-items:center;min-height:44px;padding:6px 0;font-weight:600}.wk>div{flex:1}.wk .del{flex:none}.wk p{margin:6px 0 0;padding:8px 10px;border-radius:8px;font-size:14px;font-weight:500;background:var(--line);background:color-mix(in srgb,var(--blue) 12%,var(--card))}.wk p.ok{background:color-mix(in srgb,var(--ok) 20%,var(--card))}.wk p.bad{background:color-mix(in srgb,var(--bad) 18%,var(--card))}.wk small{display:block;font-size:14px;font-weight:400;color:var(--mute)}
 .gih{display:flex;justify-content:space-between;align-items:center;min-height:40px}.gih h3{margin:0}.gi label:first-of-type{margin-top:4px}
 .band{margin:-16px -16px 14px;padding:12px 16px;border-radius:13px 13px 0 0;background:var(--blue);color:#fff;font-size:18px;font-weight:700;line-height:1.3}
+#gOpen{margin:0 0 14px}#gOpen[aria-expanded=true]{background:transparent;border:1.5px solid var(--line);font-size:16px;min-height:46px}
 #asgBox{border:2px solid var(--acc)}#asgBox .band{background:var(--acc);color:#000;border-radius:11px 11px 0 0}
 .task{border:1.5px solid var(--line);border-radius:12px;padding:12px 14px 14px;margin-top:10px}.task b{display:block;font-size:18px;line-height:1.35}.task p{margin:4px 0 0;font-size:15px}.task .sub{color:var(--mute);font-size:14px}.task .tag{margin:8px 6px 0 0;font-size:13px;padding:3px 9px}.task .go{width:100%;margin-top:12px;min-height:50px;font-size:17px}
 #asgNow{background:var(--acc);color:#000;border-color:var(--acc);font-size:15px;font-weight:600;margin:0 0 12px}#asgNow button{border-color:#000;color:#000}
@@ -90,7 +101,8 @@ button{min-height:46px;border:0;border-radius:10px;padding:0 16px;font-weight:60
 
 <div class="tabs" id="tabs" role="tablist" hidden><button type="button" role="tab" data-t="give">1. Giao việc</button><button type="button" role="tab" data-t="rep">2. Báo cáo công việc ngày<span id="tabN"></span></button></div>
 <div id="giveBox" hidden>
-<div class="card" id="give"><h2 class="band">Giao việc theo tuần</h2>
+<button type="button" class="primary" id="gOpen" aria-expanded="false" aria-controls="give">+ Giao việc mới</button>
+<div class="card" id="give" hidden><h2 class="band">Giao việc theo tuần</h2>
 <form id="g" autocomplete="off">
 <label for="gWeek">Tuần</label><select id="gWeek"></select>
 <div id="gTeamBox"><label for="gTeam">Đội / Tổ</label><select id="gTeam"></select></div>
@@ -378,7 +390,7 @@ function initGive(){
   const w0=monday(D.today);$('#gWeek').innerHTML=Array.from({length:D.weeks},(_,i)=>addD(D.week1,7*i)).map(w=>`<option value="${w}"${w<w0?' disabled':w===w0?' selected':''}>${wkName(w)}</option>`).join('');$('#gvW').innerHTML='';
   $('#gTeamBox').hidden=!isPgd();
   $('#gTeam').innerHTML=D.teams.filter(t=>isPgd()?t!==BGD&&D.staff.some(s=>s.team===t):t===me.team).map(t=>`<option>${esc(t)}</option>`).join('');
-  $('#gItems').innerHTML='';gTeam();gAdd();
+  $('#gItems').innerHTML='';gTeam();gAdd();gShow(false);
 }
 function gTeam(){$$('#gItems .gi').forEach(r=>{r.querySelector('.tk').innerHTML=gTasks();r.querySelector('.chips').innerHTML='';gPeople(r)})}
 /* người nhận riêng của từng dòng công việc */
@@ -402,6 +414,9 @@ function gAdd(){const n=++gNo,last=$('#gItems .gi:last-child .ty'),r=document.cr
 <label for="gt${n}">Người nhận việc <small>(chọn lần lượt từng người)</small></label><select class="to" id="gt${n}"></select><div class="chips"></div>
 <label for="gd${n}">Ngày hoàn thành</label><div class="dbox"></div>`;
   if(last)r.querySelector('.ty').value=last.value;$('#gItems').append(r);gType(r);gPeople(r);gDue(r);gNum();return r}
+/* phiếu giao việc thu gọn, để danh sách theo dõi hiện ngay trên đầu */
+function gShow(on){$('#give').hidden=!on;$('#gOpen').setAttribute('aria-expanded',on);$('#gOpen').textContent=on?'Thu gọn phiếu giao việc':'+ Giao việc mới'}
+$('#gOpen').onclick=()=>gShow($('#give').hidden);
 function gReset(){$('#gItems').innerHTML='';gAdd()}
 $('#gAdd').onclick=()=>gAdd().scrollIntoView({behavior:'smooth',block:'center'});
 $('#gItems').onchange=e=>{const r=e.target.closest('.gi');if(e.target.matches('.ty'))gType(r);if(e.target.matches('.to'))gPick(r)};
@@ -415,7 +430,7 @@ $('#g').addEventListener('submit',async e=>{e.preventDefault();
   for(let i=0;i<rs.length;i++){const m=!o.items[i].text?['nhập nội dung việc','.tx']:!o.items[i].to.length?['chọn người nhận việc','.to']:!o.items[i].due?['chọn ngày hoàn thành','.du']:0;if(m){toast(`Công việc ${i+1}: ${m[0]}`,1);rs[i].querySelector(m[1]).focus();return}}
   const k=JSON.stringify(o);if(k!==gKey){gKey=k;gRid=newRid()}
   $('#gSend').disabled=true;$('#gSend').textContent='Đang giao…';
-  try{const r=await run('assign',{...o,pin,rid:gRid});gKey='';toast(`Đã giao ${o.items.length} việc cho ${r.n} người ✓`);gvNext=o.week;gReset();loadAsg()}
+  try{const r=await run('assign',{...o,pin,rid:gRid});gKey='';toast(`Đã giao ${o.items.length} việc cho ${r.n} người ✓`);gvNext=o.week;gReset();gShow(false);loadAsg();window.scrollTo({top:0,behavior:'smooth'})}
   catch(err){toast('Chưa giao được: '+errMsg(err),1)}
   finally{$('#gSend').disabled=false;$('#gSend').textContent='Giao việc'}
 });
