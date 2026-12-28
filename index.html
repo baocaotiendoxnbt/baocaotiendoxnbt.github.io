@@ -38,6 +38,9 @@ button{min-height:46px;border:0;border-radius:10px;padding:0 16px;font-weight:60
 .hint{font-size:14px;color:var(--mute);margin-top:6px}
 .mat{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,.8fr) minmax(0,.8fr) 44px;gap:6px;margin-bottom:6px}
 .mat button{padding:0;background:transparent;border:1.5px solid var(--line);color:var(--bad)}
+.mats summary{min-height:46px;display:flex;align-items:center;gap:8px;border:1.5px solid var(--line);border-radius:10px;padding:9px 12px;font-weight:600;cursor:pointer;margin-top:14px;list-style:none}
+.mats summary::-webkit-details-marker{display:none}.mats summary::after{content:'＋';margin-left:auto;color:var(--blue)}.mats[open] summary::after{content:'－'}.mats[open] summary{margin-bottom:8px}
+.draft{display:flex;gap:10px;align-items:center;justify-content:space-between;border:1.5px solid var(--acc);border-radius:10px;padding:8px 12px;margin-top:10px;font-size:14px}.draft button{flex:none;min-height:40px;padding:0 12px;background:transparent;border:1px solid var(--line);color:var(--ink);font-size:14px}
 .ghost{background:transparent;border:1.5px dashed var(--blue);color:var(--blue)}
 .lead{border:2px solid var(--acc)}.lead h3{color:var(--acc)}
 .chk{display:flex;gap:10px;align-items:center;font-weight:500}.chk input{width:22px;min-height:22px}
@@ -75,6 +78,7 @@ button{min-height:46px;border:0;border-radius:10px;padding:0 16px;font-weight:60
 
 <form id="f" class="card" hidden autocomplete="off">
 <h2>Phiếu báo cáo công việc</h2>
+<div class="draft" id="draft" role="status" hidden><span id="draftT"></span><button type="button" id="draftX">Xóa, nhập mới</button></div>
 <label for="fDate">Ngày làm việc</label><input type="date" id="fDate" required>
 
 <div id="leadBox" class="card lead" hidden style="margin-top:14px">
@@ -118,9 +122,10 @@ button{min-height:46px;border:0;border-radius:10px;padding:0 16px;font-weight:60
 <div id="mates" class="chips"></div>
 <label for="fPct">Tiến độ</label>
 <div class="pct"><select id="fPct"></select><span class="tag ok" id="pctOk" role="status" hidden>✓ Hoàn thành</span></div>
-<label>Vật tư sử dụng</label>
+<details class="mats" id="matBox"><summary><span id="matT">Vật tư sử dụng</span></summary>
 <div id="mats"></div>
 <button type="button" class="ghost" id="addMat">+ Thêm vật tư</button>
+</details>
 <label for="fIssue">Vướng mắc (ghi chú)</label><textarea id="fIssue" rows="2"></textarea>
 <button class="primary" type="submit" id="send">Gửi báo cáo</button>
 <p class="hint">📍 Phiếu ghi lại vị trí của bạn lúc bấm gửi. Khi điện thoại hỏi quyền vị trí, hãy bấm <b>Cho phép</b>.</p>
@@ -166,16 +171,44 @@ function enter(){
   $('#fProj').hidden=!pj.length;if(!pj.length)$('#fProj').value='*';
   $('#fTask').innerHTML='<option value="">— Chọn công việc —</option>'+D.tasks.filter(t=>t.team===me.team).map(t=>`<option value="${esc(t.id)}">${esc(t.name)}</option>`).join('');
   $('#fPlant').innerHTML='<option value="">— Chọn nhà máy —</option>'+D.plants.map(p=>`<option>${esc(p)}</option>`).join('')+'<option value="*">Khác (tự nhập)</option>';
-  onPlant();onType();loadMine();
-  $('#mates').innerHTML='';fillMates();
+  $('#fDate').value=D.today;resetForm();openDraft();loadMine();
 }
+/* ---------- phiếu nhập dở: lưu trên máy theo từng người, gửi xong thì xóa ---------- */
+const FIELDS=['#fType','#fTask','#fPlant','#fPlantName','#fDev','#fAsset','#fProj','#fProjName','#fPs','#fDone','#fHours','#fPct','#fIssue','#lPresent','#lAssigned','#lPlan','#lIssue'];
+const draftKey=()=>'xnbt_nhap_'+me.id;
+const readMats=()=>$$('#mats .mat').map(r=>{const i=r.querySelectorAll('input');return{n:i[0].value.trim(),u:i[1].value.trim(),q:i[2].value}});
+function resetForm(){
+  FIELDS.forEach(q=>$(q).value='');$('#fType').value='bd';if($('#fProj').hidden)$('#fProj').value='*';
+  $('#lCheck').checked=false;$('#mates').innerHTML='';$('#mats').innerHTML='';matRow();$('#matBox').open=false;$('#draft').hidden=true;refresh();
+}
+function refresh(){onPlant();onType();onPct();fillMates();matCount()}
+function matCount(){const n=readMats().filter(m=>m.n).length;$('#matT').textContent='Vật tư sử dụng'+(n?` (${n})`:'')}
+function saveDraft(){
+  if(!me)return;matCount();
+  const v={};FIELDS.forEach(q=>v[q]=$(q).value);
+  const mates=$$('#mates button').map(b=>b.dataset.id),mats=readMats().filter(m=>m.n||m.u||m.q),check=$('#lCheck').checked;
+  const any=check||mates.length||mats.length||FIELDS.some(q=>q!=='#fType'&&v[q]&&!(q==='#fProj'&&v[q]==='*'));
+  ls.set(draftKey(),any?{date:$('#fDate').value,v,mates,mats,check,rid,ridKey}:null);
+}
+function openDraft(){
+  rid=ridKey='';const d=ls.get(draftKey());if(!d||!d.v)return;
+  FIELDS.forEach(q=>{if(d.v[q])$(q).value=d.v[q];if($(q).tagName==='SELECT'&&$(q).selectedIndex<0)$(q).value=q==='#fType'?'bd':''});
+  if($('#fProj').hidden)$('#fProj').value='*';
+  if(d.date)$('#fDate').value=d.date;$('#lCheck').checked=!!d.check;(d.mates||[]).forEach(addMate);
+  if((d.mats||[]).length){$('#mats').innerHTML='';d.mats.forEach(matRow);$('#matBox').open=true}
+  rid=d.rid||'';ridKey=d.ridKey||'';refresh();
+  $('#draftT').textContent='Đang mở lại phiếu chưa gửi, ngày '+$('#fDate').value.split('-').reverse().join('/');$('#draft').hidden=false;
+}
+$('#f').addEventListener('input',saveDraft);$('#f').addEventListener('change',saveDraft);
+$('#draftX').onclick=()=>{rid=ridKey='';ls.set(draftKey(),null);resetForm();$('#fDate').value=D.today;loadMine()};
 const type=()=>$('#fType').value;
 function onType(){const y=type();$('#boxBd').hidden=y!=='bd';$('#boxLd').hidden=y!=='ld';$('#boxPs').hidden=y!=='ps';onProj();onTask()}
 function onProj(){$('#fProjName').hidden=$('#fProj').value!=='*'}
 function fillMates(){const has=$$('#mates button').map(b=>b.dataset.id),l=D.staff.filter(s=>s.id!==me.id&&!has.includes(s.id)).sort((a,b)=>a.name.localeCompare(b.name,'vi'));
   const g=(n,x)=>x.length?`<optgroup label="${esc(n)}">`+x.map(s=>`<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('')+'</optgroup>':'';
   $('#fMate').innerHTML=`<option value="">${has.length?'— Chọn thêm người —':'— Chọn người phối hợp —'}</option>`+g(me.team,l.filter(s=>s.team===me.team))+D.teams.filter(t=>t!==me.team).map(t=>g(t,l.filter(s=>s.team===t))).join('')}
-$('#fMate').onchange=()=>{const s=D.staff.find(x=>x.id===$('#fMate').value);if(!s)return;const b=document.createElement('button');b.type='button';b.dataset.id=s.id;b.textContent=s.name+' ✕';b.setAttribute('aria-label','Bỏ '+s.name);b.onclick=()=>{b.remove();fillMates()};$('#mates').append(b);fillMates()};
+$('#fMate').onchange=()=>{addMate($('#fMate').value);fillMates()};
+function addMate(id){const s=D.staff.find(x=>x.id===id);if(!s||s.id===me.id)return;const b=document.createElement('button');b.type='button';b.dataset.id=s.id;b.textContent=s.name+' ✕';b.setAttribute('aria-label','Bỏ '+s.name);b.onclick=()=>{b.remove();fillMates();saveDraft()};$('#mates').append(b)}
 function onPlant(){$('#fPlantName').hidden=$('#fPlant').value!=='*'}
 function onPct(){$('#pctOk').hidden=$('#fPct').value===''||+$('#fPct').value!==100}
 $('#fType').onchange=onType;$('#fProj').onchange=onProj;$('#fPlant').onchange=onPlant;$('#fPct').onchange=onPct;
@@ -189,8 +222,8 @@ function getLoc(){
   const ask=(hi,ms)=>new Promise(ok=>{try{navigator.geolocation.getCurrentPosition(p=>ok({lat:p.coords.latitude,lng:p.coords.longitude,acc:p.coords.accuracy}),e=>ok({err:e.code===1?'denied':'off'}),{enableHighAccuracy:hi,timeout:ms,maximumAge:hi?0:60000})}catch(e){ok({err:'off'})}});
   return Promise.race([ask(true,10000).then(r=>r.err==='off'?ask(false,5000):r),new Promise(ok=>setTimeout(()=>ok({err:'off'}),25000))]);
 }
-function matRow(){const d=document.createElement('div');d.className='mat';d.innerHTML='<input placeholder="Tên vật tư" aria-label="Tên vật tư"><input placeholder="ĐVT" aria-label="Đơn vị tính"><input type="number" step="any" min="0" placeholder="SL" inputmode="decimal" aria-label="Số lượng"><button type="button" aria-label="Xóa dòng">✕</button>';d.querySelector('button').onclick=()=>d.remove();$('#mats').append(d)}
-$('#addMat').onclick=matRow;
+function matRow(m){const d=document.createElement('div');d.className='mat';d.innerHTML='<input placeholder="Tên vật tư" aria-label="Tên vật tư"><input placeholder="ĐVT" aria-label="Đơn vị tính"><input type="number" step="any" min="0" placeholder="SL" inputmode="decimal" aria-label="Số lượng"><button type="button" aria-label="Xóa dòng">✕</button>';if(m)d.querySelectorAll('input').forEach((x,i)=>x.value=[m.n,m.u,m.q][i]||'');d.querySelector('button').onclick=()=>{d.remove();saveDraft()};$('#mats').append(d)}
+$('#addMat').onclick=()=>matRow();
 
 $('#f').addEventListener('submit',async e=>{
   e.preventDefault();
@@ -206,13 +239,12 @@ $('#f').addEventListener('submit',async e=>{
   const o={staff:me.id,pin,date:$('#fDate').value,type:y,projectId:pj?pj.id:'',projectName:pname,task,taskName:t?t.name:'',unit:t?t.u:'',
     plant:$('#fPlant').value==='*'?$('#fPlantName').value.trim():$('#fPlant').value,device:$('#fDev').value.trim(),asset:$('#fAsset').value.trim(),done:$('#fDone').value.trim(),hours:$('#fHours').value,mates:$$('#mates button').map(b=>b.dataset.id),pct:work?$('#fPct').value:'',issue:work?$('#fIssue').value.trim():'',
     lead:hasLead?lead:null,
-    mats:$$('#mats .mat').map(r=>{const i=r.querySelectorAll('input');return{n:i[0].value.trim(),u:i[1].value.trim(),q:i[2].value}}).filter(m=>m.n)};
-  const key=JSON.stringify(o);if(key!==ridKey){rid=newRid();ridKey=key}
-  o.rid=rid;
+    mats:readMats().filter(m=>m.n)};
+  const key=JSON.stringify({...o,pin:''});if(key!==ridKey){rid=newRid();ridKey=key}
+  o.rid=rid;saveDraft();
   $('#send').disabled=true;$('#send').textContent='Đang lấy vị trí…';
-  try{o.loc=await getLoc();$('#send').textContent='Đang gửi…';const res=await run('submit',o);ridKey='';if(t)t.done+=(res&&res.qty||0);
-    ['#fDev','#fAsset','#fProjName','#fPs','#fDone','#fPct','#fIssue','#fHours','#lPresent','#lAssigned','#lPlan','#lIssue'].forEach(q=>$(q).value='');
-    $('#lCheck').checked=false;$('#mates').innerHTML='';fillMates();$('#mats').innerHTML='';matRow();$('#fTask').value='';if(!$('#fProj').hidden)$('#fProj').value='';onType();onPct();
+  try{o.loc=await getLoc();$('#send').textContent='Đang gửi…';const res=await run('submit',o);rid=ridKey='';ls.set(draftKey(),null);if(t)t.done+=(res&&res.qty||0);
+    const keep=[y,$('#fPlant').value,$('#fPlantName').value];resetForm();[$('#fType').value,$('#fPlant').value,$('#fPlantName').value]=keep;refresh();
     toast(o.loc.err?'Đã gửi báo cáo ✓ (không có vị trí)':'Đã gửi báo cáo ✓ Có kèm vị trí');loadMine();window.scrollTo({top:0,behavior:'smooth'})}
   catch(err){toast('Chưa gửi được: '+errMsg(err),1)}
   finally{$('#send').disabled=false;$('#send').textContent='Gửi báo cáo'}
@@ -233,7 +265,7 @@ $('#mine').onclick=async e=>{const b=e.target.closest('.del');if(!b)return;
 
 /* ---------- khởi động ---------- */
 run('getInit').then(async d=>{
-  D=d;$('#fDate').value=d.today;matRow();
+  D=d;$('#fDate').value=d.today;
   $('#lTeam').innerHTML=d.teams.map(t=>`<option>${esc(t)}</option>`).join('');fillNames();
   const saved=ls.get('xnbt_me');
   if(saved){try{await signIn(saved.id,saved.pin);enter();return}catch(e){if(!/PIN|danh sách/.test(errMsg(e)))throw e;ls.set('xnbt_me',null)}}
