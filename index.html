@@ -43,7 +43,8 @@ button{min-height:46px;border:0;border-radius:10px;padding:0 16px;font-weight:60
 .draft{display:flex;gap:10px;align-items:center;justify-content:space-between;border:1.5px solid var(--acc);border-radius:10px;padding:8px 12px;margin-top:10px;font-size:14px}.draft button{flex:none;min-height:40px;padding:0 12px;background:transparent;border:1px solid var(--line);color:var(--ink);font-size:14px}
 .need{border:2px solid var(--bad);border-radius:10px;padding:12px;margin-top:14px;font-size:15px}.need b{display:block;margin-bottom:4px}.need ul{margin:6px 0;padding-left:20px}.need label{margin-top:8px}
 .tag.late{background:var(--bad);color:#fff}#asgList .tag{margin:4px 4px 0 0}.go{flex:none;align-self:center;white-space:nowrap;min-height:44px;padding:0 14px;background:var(--blue);color:#fff;font-size:15px}
-#give summary{cursor:pointer;font-size:18px;font-weight:700}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}.tabs button{min-height:54px;padding:6px 10px;background:var(--card);border:1.5px solid var(--line);color:var(--ink);font-size:15px;line-height:1.3}
+.tabs button[aria-selected=true]{background:var(--deep);border-color:var(--deep);color:#fff}.tabs.sub button{min-height:46px;border-radius:10px 10px 0 0;border-width:0 0 3px;font-weight:500}.tabs.sub button[aria-selected=true]{background:var(--card);border-color:var(--acc);color:var(--ink);font-weight:700}.tabs.sub{margin-bottom:8px}
 .ghost{background:transparent;border:1.5px dashed var(--blue);color:var(--blue)}
 .lead{border:2px solid var(--acc)}.lead h3{color:var(--acc)}
 .chk{display:flex;gap:10px;align-items:center;font-weight:500}.chk input{width:22px;min-height:22px}
@@ -79,9 +80,12 @@ button{min-height:46px;border:0;border-radius:10px;padding:0 16px;font-weight:60
 <p class="hint">Máy sẽ nhớ tên của bạn, lần sau không cần nhập lại.</p>
 </form>
 
-<div class="card" id="asgBox" hidden><h3>Việc được giao</h3><div id="asgList"></div></div>
-<details class="card" id="give" hidden><summary>Giao việc</summary>
+<div class="tabs" id="tabs" role="tablist" hidden><button type="button" role="tab" data-t="give">1. Giao việc</button><button type="button" role="tab" data-t="rep">2. Báo cáo công việc ngày<span id="tabN"></span></button></div>
+<div id="giveBox" hidden>
+<div class="tabs sub" id="kinds" role="tablist"><button type="button" role="tab" data-k="tuan">Giao việc theo tuần</button><button type="button" role="tab" data-k="ps">Giao việc phát sinh</button></div>
+<div class="card" id="give"><h2 id="gH"></h2>
 <form id="g" autocomplete="off">
+<div id="gWeekBox"><label for="gWeek">Tuần</label><select id="gWeek"></select></div>
 <div id="gTeamBox"><label for="gTeam">Đội / Tổ</label><select id="gTeam"></select></div>
 <label for="gTo">Người nhận <small>(chọn lần lượt từng người)</small></label><select id="gTo"></select>
 <div id="gChips" class="chips"></div>
@@ -92,10 +96,13 @@ button{min-height:46px;border:0;border-radius:10px;padding:0 16px;font-weight:60
 </select>
 <div id="gTaskBox"><label for="gTask">Công việc</label><select id="gTask"></select></div>
 <label for="gText" id="gTextL">Nội dung việc</label><textarea id="gText" rows="3" maxlength="500"></textarea>
-<label for="gDue">Hạn xong</label><input type="date" id="gDue" required>
+<div id="gDueBox"><label for="gDue">Hạn xong</label><input type="date" id="gDue" required></div>
 <button class="primary" type="submit" id="gSend">Giao việc</button>
-</form></details>
-<div class="card" id="givenBox" hidden><h3>Theo dõi việc đã giao</h3><select id="gvF" aria-label="Lọc theo tình trạng"></select><div id="gvList" style="margin-top:8px"></div></div>
+</form></div>
+<div class="card" id="givenBox" hidden><h3 id="gvH">Theo dõi việc đã giao</h3><select id="gvW" aria-label="Lọc theo tuần" style="margin-bottom:8px"></select><select id="gvF" aria-label="Lọc theo tình trạng"></select><div id="gvList" style="margin-top:8px"></div></div>
+</div>
+<div id="repBox">
+<div class="card" id="asgBox" hidden><h3>Việc được giao</h3><div id="asgList"></div></div>
 
 <form id="f" class="card" hidden autocomplete="off">
 <h2>Phiếu báo cáo công việc</h2>
@@ -165,6 +172,7 @@ Kiểm tra đã bật Vị trí (GPS), ra chỗ thoáng rồi bấm gửi lại.
 </form>
 
 <div class="card" id="mineBox" hidden><h3 id="mineH">Đã gửi hôm nay</h3><div id="mine"></div></div>
+</div>
 </main>
 <div id="toast" role="status"></div>
 
@@ -192,7 +200,7 @@ function fillNames(){const t=$('#lTeam').value;$('#lName').innerHTML='<option va
 $('#lTeam').onchange=fillNames;
 $('#login').addEventListener('submit',async e=>{e.preventDefault();const id=$('#lName').value;if(!id){toast('Chọn tên của bạn',1);return}
   try{await signIn(id,$('#lPin').value);ls.set('xnbt_me',{id,pin});enter()}catch(err){toast(errMsg(err),1)}});
-$('#out').onclick=()=>{ls.set('xnbt_me',null);me=null;$('#f').hidden=$('#asgBox').hidden=$('#give').hidden=$('#givenBox').hidden=$('#mineBox').hidden=$('#out').hidden=true;$('#login').hidden=false;$('#who').textContent='Xí nghiệp Bảo trì';$('#lPin').value=''};
+$('#out').onclick=()=>{ls.set('xnbt_me',null);me=null;$('#f').hidden=$('#asgBox').hidden=$('#tabs').hidden=$('#giveBox').hidden=$('#givenBox').hidden=$('#mineBox').hidden=$('#out').hidden=true;$('#login').hidden=false;$('#who').textContent='Xí nghiệp Bảo trì';$('#lPin').value=''};
 
 /* ---------- phiếu ---------- */
 function enter(){
@@ -319,18 +327,25 @@ function asgTag(a){const p=a.pct!==''&&a.st!=='Hoàn thành'?` ${a.pct}%`:'';
   return `<span class="tag ${a.st==='Hoàn thành'?'ok':a.st==='Vướng mắc'?'bad':''}">${esc(a.st)}${p}</span>`+(a.late?`<span class="tag late">${a.st==='Hoàn thành'?'Trễ hạn':'Quá hạn'}</span>`:'')}
 const what=a=>esc(a.text)+(a.taskName?`<br>${esc(a.taskName)}`:'');
 function drawAsg(){
-  $('#asgBox').hidden=!A.mine.length;
-  $('#asgList').innerHTML=A.mine.map(a=>`<div class="it"><div><b>${esc(a.text)}</b><span>${a.taskName?esc(a.taskName)+'<br>':''}${esc(a.from)} giao · Hạn ${dmy(a.due)}</span><br>${asgTag(a)}</div><button type="button" class="go" data-id="${esc(a.id)}">Báo cáo</button></div>`).join('');
+  $('#asgBox').hidden=!A.mine.length;$('#tabN').textContent=A.mine.length?` (${A.mine.length} việc được giao)`:'';
+  $('#asgList').innerHTML=A.mine.map(a=>`<div class="it"><div><b>${esc(a.text)}</b><span>${a.taskName?esc(a.taskName)+'<br>':''}${esc(a.from)} giao · ${when(a)}</span><br>${asgTag(a)}</div><button type="button" class="go" data-id="${esc(a.id)}">Báo cáo</button></div>`).join('');
   $('#givenBox').hidden=!A.given;if(!A.given)return;
-  const n=k=>A.given.filter(a=>asgSt(a)===k).length,cur=$('#gvF').value;
-  $('#gvF').innerHTML=[['','Tất cả',A.given.length],['qh','Quá hạn',n('qh')],['cl','Chưa làm',n('cl')],['dl','Đang làm',n('dl')],['ht','Hoàn thành',n('ht')]].map(x=>`<option value="${x[0]}">${x[1]} (${x[2]})</option>`).join('');
+  const ws=[...new Set(A.given.map(a=>a.week).filter(Boolean))].sort().reverse(),cw=$('#gvW').value;
+  $('#gvW').innerHTML='<option value="">Tất cả các tuần</option>'+ws.map(w=>`<option value="${w}">${wkName(w)}</option>`).join('');$('#gvW').value=ws.includes(cw)?cw:'';
+  drawFilter();
+}
+/* việc thuộc mục đang mở (theo tuần hoặc phát sinh) và tuần đang lọc */
+const inKind=()=>A.given.filter(a=>kind==='tuan'?a.week&&(!$('#gvW').value||a.week===$('#gvW').value):!a.week);
+function drawFilter(){
+  const l=inKind(),n=k=>l.filter(a=>asgSt(a)===k).length,cur=$('#gvF').value;
+  $('#gvF').innerHTML=[['','Tất cả',l.length],['qh','Quá hạn',n('qh')],['cl','Chưa làm',n('cl')],['dl','Đang làm',n('dl')],['ht','Hoàn thành',n('ht')]].map(x=>`<option value="${x[0]}">${x[1]} (${x[2]})</option>`).join('');
   $('#gvF').value=cur;drawGiven();
 }
 function drawGiven(){
   const k=$('#gvF').value,o=['qh','cl','dl','ht'];
-  $('#gvList').innerHTML=A.given.filter(a=>!k||asgSt(a)===k).sort((a,b)=>o.indexOf(asgSt(a))-o.indexOf(asgSt(b))).map(a=>`<div class="it"><div><b>${esc(a.to)} ${asgTag(a)}</b><span>${what(a)}<br>${isPgd()?esc(a.team)+' · ':''}${esc(a.from)} giao · Hạn ${dmy(a.due)}${a.at?`<br>Báo cáo ${dmy(a.at)}${a.done?': '+esc(a.done):''}`:''}${a.issue?'<br>Vướng mắc: '+esc(a.issue):''}</span></div>${a.mine&&a.st!=='Hoàn thành'?`<button type="button" class="del" data-id="${esc(a.id)}">Hủy</button>`:''}</div>`).join('')||'<span class="hint">Không có việc nào.</span>';
+  $('#gvList').innerHTML=inKind().filter(a=>!k||asgSt(a)===k).sort((a,b)=>o.indexOf(asgSt(a))-o.indexOf(asgSt(b))).map(a=>`<div class="it"><div><b>${esc(a.to)} ${asgTag(a)}</b><span>${what(a)}<br>${isPgd()?esc(a.team)+' · ':''}${esc(a.from)} giao · ${when(a)}${a.at?`<br>Báo cáo ${dmy(a.at)}${a.done?': '+esc(a.done):''}`:''}${a.issue?'<br>Vướng mắc: '+esc(a.issue):''}</span></div>${a.mine&&a.st!=='Hoàn thành'?`<button type="button" class="del" data-id="${esc(a.id)}">Hủy</button>`:''}</div>`).join('')||'<span class="hint">Không có việc nào.</span>';
 }
-$('#gvF').onchange=drawGiven;
+$('#gvF').onchange=drawGiven;$('#gvW').onchange=drawFilter;
 /* bấm hai lần mới thực hiện, tránh chạm nhầm */
 function twice(b,ask,txt){if(b.dataset.ok)return true;b.dataset.ok=1;b.textContent=ask;setTimeout(()=>{if(b.isConnected){delete b.dataset.ok;b.textContent=txt}},4000);return false}
 $('#gvList').onclick=async e=>{const b=e.target.closest('.del');if(!b||!twice(b,'Chắc chắn?','Hủy'))return;
@@ -347,9 +362,23 @@ $('#asgList').onclick=e=>{const b=e.target.closest('.go'),a=b&&A.mine.find(x=>x.
     else $('#fPs').value=a.text;
     setAsg({id:a.id,text:a.text});refresh();b.textContent='Báo cáo';delete b.dataset.ok}
   $('#f').scrollIntoView({behavior:'smooth'})};
+/* đội trưởng: mục 1 giao việc, mục 2 báo cáo ngày; PGĐ chỉ có giao việc; người khác chỉ có báo cáo */
+let kind='tuan';
+const addD=(d,n)=>new Date(Date.parse(d+'T00:00:00Z')+n*864e5).toISOString().slice(0,10),dm=d=>d.slice(8)+'/'+d.slice(5,7);
+const monday=d=>addD(d,-((new Date(d+'T00:00:00Z').getUTCDay()+6)%7));
+const wkName=w=>{const n=(Date.parse(w)-Date.parse(monday(D.today)))/6048e5;return (n===0?'Tuần này':n===1?'Tuần sau':n===-1?'Tuần trước':'Tuần')+` (${dm(w)} – ${dm(addD(w,6))})`};
+const when=a=>a.week?`Việc tuần ${dm(a.week)} – ${dm(a.due)}`:'Hạn '+dmy(a.due);
+function setTab(t){$$('#tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));$('#giveBox').hidden=t!=='give';$('#repBox').hidden=t!=='rep'}
+$('#tabs').onclick=e=>{const b=e.target.closest('button');if(b){setTab(b.dataset.t);ls.set('xnbt_muc',b.dataset.t)}};
+function setKind(k){kind=k;$$('#kinds button').forEach(b=>b.setAttribute('aria-selected',b.dataset.k===k));const w=k==='tuan';
+  $('#gH').textContent=w?'Giao việc theo tuần':'Giao việc phát sinh';$('#gvH').textContent=w?'Theo dõi việc theo tuần':'Theo dõi việc phát sinh';
+  $('#gWeekBox').hidden=$('#gvW').hidden=!w;$('#gDueBox').hidden=w;$('#gvF').value='';if(A.given)drawFilter()}
+$('#kinds').onclick=e=>{const b=e.target.closest('button');if(b)setKind(b.dataset.k)};
 function initGive(){
-  A={mine:[],given:null};$('#asgBox').hidden=$('#givenBox').hidden=true;$('#give').hidden=!canGive();if(!canGive())return;
-  $('#give').open=isPgd();$('#gTeamBox').hidden=!isPgd();
+  A={mine:[],given:null};$('#asgBox').hidden=$('#givenBox').hidden=true;$('#tabN').textContent='';
+  $('#tabs').hidden=!canGive()||isPgd();setTab(isPgd()?'give':canGive()&&ls.get('xnbt_muc')!=='rep'?'give':'rep');if(!canGive())return;
+  const w0=monday(D.today);$('#gWeek').innerHTML=[0,1,2,3,4].map(i=>addD(w0,7*i)).map(w=>`<option value="${w}">${wkName(w)}</option>`).join('');$('#gvW').innerHTML='';setKind('tuan');
+  $('#gTeamBox').hidden=!isPgd();
   $('#gTeam').innerHTML=D.teams.filter(t=>isPgd()?t!==BGD&&D.staff.some(s=>s.team===t):t===me.team).map(t=>`<option>${esc(t)}</option>`).join('');
   $('#gDue').min=$('#gDue').value=D.today;$('#gText').value='';$('#gType').value='bd';gTeam();
 }
@@ -362,12 +391,12 @@ function gKind(){const bd=$('#gType').value==='bd';$('#gTaskBox').hidden=!bd;$('
 $('#gTeam').onchange=gTeam;$('#gType').onchange=gKind;
 $('#g').addEventListener('submit',async e=>{e.preventDefault();
   const bd=$('#gType').value==='bd',t=bd&&D.tasks.find(x=>x.id===$('#gTask').value);
-  const o={staff:me.id,to:gIds(),type:$('#gType').value,task:t?t.id:'',taskName:t?t.name:'',text:$('#gText').value.trim(),due:$('#gDue').value};
+  const o={staff:me.id,to:gIds(),type:$('#gType').value,task:t?t.id:'',taskName:t?t.name:'',text:$('#gText').value.trim(),due:kind==='tuan'?addD($('#gWeek').value,6):$('#gDue').value,week:kind==='tuan'?$('#gWeek').value:''};
   if(!o.to.length){toast('Chọn người nhận',1);return}
   if(!o.text){toast('Nhập nội dung việc',1);$('#gText').focus();return}
   const k=JSON.stringify(o);if(k!==gKey){gKey=k;gRid=newRid()}
   $('#gSend').disabled=true;$('#gSend').textContent='Đang giao…';
-  try{const r=await run('assign',{...o,pin,rid:gRid});gKey='';toast('Đã giao việc cho '+r.n+' người ✓');$('#gChips').innerHTML='';$('#gText').value='';$('#gTask').value='';gPeople();loadAsg()}
+  try{const r=await run('assign',{...o,pin,rid:gRid});gKey='';toast('Đã giao việc cho '+r.n+' người ✓');if(!o.week)$('#gChips').innerHTML='';$('#gText').value='';$('#gTask').value='';gPeople();loadAsg()}
   catch(err){toast('Chưa giao được: '+errMsg(err),1)}
   finally{$('#gSend').disabled=false;$('#gSend').textContent='Giao việc'}
 });
