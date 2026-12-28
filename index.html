@@ -366,8 +366,8 @@ $('#asgList').onclick=e=>{const b=e.target.closest('.go'),a=b&&A.mine.find(x=>x.
 let kind='tuan';
 const addD=(d,n)=>new Date(Date.parse(d+'T00:00:00Z')+n*864e5).toISOString().slice(0,10),dm=d=>d.slice(8)+'/'+d.slice(5,7);
 const monday=d=>addD(d,-((new Date(d+'T00:00:00Z').getUTCDay()+6)%7));
-const wkName=w=>{const n=(Date.parse(w)-Date.parse(monday(D.today)))/6048e5;return (n===0?'Tuần này':n===1?'Tuần sau':n===-1?'Tuần trước':'Tuần')+` (${dm(w)} – ${dm(addD(w,6))})`};
-const when=a=>a.week?`Việc tuần ${dm(a.week)} – ${dm(a.due)}`:'Hạn '+dmy(a.due);
+const wkNo=w=>Math.round((Date.parse(w)-Date.parse(D.week1))/6048e5)+1,wkName=w=>`Tuần ${wkNo(w)} (${dm(w)} – ${dmy(addD(w,6))})`;
+const when=a=>a.week?wkName(a.week):'Hạn '+dmy(a.due);
 function setTab(t){$$('#tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));$('#giveBox').hidden=t!=='give';$('#repBox').hidden=t!=='rep'}
 $('#tabs').onclick=e=>{const b=e.target.closest('button');if(b){setTab(b.dataset.t);ls.set('xnbt_muc',b.dataset.t)}};
 function setKind(k){kind=k;$$('#kinds button').forEach(b=>b.setAttribute('aria-selected',b.dataset.k===k));const w=k==='tuan';
@@ -377,7 +377,7 @@ $('#kinds').onclick=e=>{const b=e.target.closest('button');if(b)setKind(b.datase
 function initGive(){
   A={mine:[],given:null};$('#asgBox').hidden=$('#givenBox').hidden=true;$('#tabN').textContent='';
   $('#tabs').hidden=!canGive()||isPgd();setTab(isPgd()?'give':canGive()&&ls.get('xnbt_muc')!=='rep'?'give':'rep');if(!canGive())return;
-  const w0=monday(D.today);$('#gWeek').innerHTML=[0,1,2,3,4].map(i=>addD(w0,7*i)).map(w=>`<option value="${w}">${wkName(w)}</option>`).join('');$('#gvW').innerHTML='';setKind('tuan');
+  const w0=monday(D.today);$('#gWeek').innerHTML=Array.from({length:D.weeks},(_,i)=>addD(D.week1,7*i)).map(w=>`<option value="${w}"${w<w0?' disabled':w===w0?' selected':''}>${wkName(w)}</option>`).join('');$('#gvW').innerHTML='';setKind('tuan');
   $('#gTeamBox').hidden=!isPgd();
   $('#gTeam').innerHTML=D.teams.filter(t=>isPgd()?t!==BGD&&D.staff.some(s=>s.team===t):t===me.team).map(t=>`<option>${esc(t)}</option>`).join('');
   $('#gDue').min=$('#gDue').value=D.today;$('#gText').value='';$('#gType').value='bd';gTeam();
@@ -391,7 +391,8 @@ function gKind(){const bd=$('#gType').value==='bd';$('#gTaskBox').hidden=!bd;$('
 $('#gTeam').onchange=gTeam;$('#gType').onchange=gKind;
 $('#g').addEventListener('submit',async e=>{e.preventDefault();
   const bd=$('#gType').value==='bd',t=bd&&D.tasks.find(x=>x.id===$('#gTask').value);
-  const o={staff:me.id,to:gIds(),type:$('#gType').value,task:t?t.id:'',taskName:t?t.name:'',text:$('#gText').value.trim(),due:kind==='tuan'?addD($('#gWeek').value,6):$('#gDue').value,week:kind==='tuan'?$('#gWeek').value:''};
+  const o={staff:me.id,to:gIds(),type:$('#gType').value,task:t?t.id:'',taskName:t?t.name:'',text:$('#gText').value.trim(),due:kind==='tuan'?'':$('#gDue').value,week:kind==='tuan'?$('#gWeek').value:''};
+  if(kind==='tuan'&&!o.week)return toast('Chọn tuần',true);
   if(!o.to.length){toast('Chọn người nhận',1);return}
   if(!o.text){toast('Nhập nội dung việc',1);$('#gText').focus();return}
   const k=JSON.stringify(o);if(k!==gKey){gKey=k;gRid=newRid()}
