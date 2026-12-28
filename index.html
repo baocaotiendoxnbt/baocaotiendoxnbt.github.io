@@ -261,7 +261,7 @@ $('#f').addEventListener('submit',async e=>{
     if(er==='off'){if(!why){toast('Chưa gửi: không bắt được vị trí',1);$('#locOff').scrollIntoView({block:'center'});$('#fWhy').focus({preventScroll:true});return}o.loc.why=why}
     $('#send').textContent='Đang gửi…';const res=await run('submit',o);rid=ridKey='';ls.set(draftKey(),null);if(t)t.done+=(res&&res.qty||0);
     const keep=[y,$('#fPlant').value,$('#fPlantName').value];resetForm();[$('#fType').value,$('#fPlant').value,$('#fPlantName').value]=keep;refresh();
-    toast(o.loc.err?'Đã gửi báo cáo ✓ (không có vị trí, đã ghi lý do)':'Đã gửi báo cáo ✓ Có kèm vị trí');loadMine();window.scrollTo({top:0,behavior:'smooth'})}
+    toast(o.loc.err?'Đã gửi báo cáo ✓ (không có vị trí, đã ghi lý do)':'Đã gửi báo cáo ✓');loadMine();window.scrollTo({top:0,behavior:'smooth'})}
   catch(err){toast('Chưa gửi được: '+errMsg(err),1)}
   finally{$('#send').disabled=false;$('#send').textContent='Gửi báo cáo'}
 });
