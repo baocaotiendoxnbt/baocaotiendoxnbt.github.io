@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <script>
 /* mở trang hoặc quay lại trang: có bản mới thì tự tải lại, không đụng tới phiếu đang nhập */
-(function(){var V='20';
+(function(){var V='21';
 function chk(){fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V}).then(function(t){t=t.trim();
   if(!/^\d+$/.test(t)||t===V||sessionStorage.getItem('xnbt_v')===t)return;
   var b=document.querySelector('#send'),g=document.querySelector('#gSend');
@@ -91,7 +91,7 @@ button{min-height:46px;border:0;border-radius:10px;padding:0 16px;font-weight:60
 
 <form id="login" class="card" hidden autocomplete="off">
 <h2>Đăng nhập báo cáo</h2>
-<label for="lTeam">Đội / Tổ</label><select id="lTeam"></select>
+<label for="lTeam">Đơn vị</label><select id="lTeam"></select>
 <label for="lName">Họ tên</label><select id="lName"></select>
 <label for="lPin">Mã PIN <small>(do PGĐ cấp)</small></label>
 <input id="lPin" type="password" inputmode="numeric" maxlength="6">
@@ -105,7 +105,7 @@ button{min-height:46px;border:0;border-radius:10px;padding:0 16px;font-weight:60
 <div class="card" id="give" hidden><h2 class="band">Giao việc theo tuần</h2>
 <form id="g" autocomplete="off">
 <label for="gWeek">Tuần</label><select id="gWeek"></select>
-<div id="gTeamBox"><label for="gTeam">Đội / Tổ</label><select id="gTeam"></select></div>
+<div id="gTeamBox"><label for="gTeam">Đơn vị</label><select id="gTeam"></select></div>
 <div id="gItems"></div>
 <button type="button" class="ghost" id="gAdd">+ Thêm công việc</button>
 <button class="primary" type="submit" id="gSend">Giao việc</button>
@@ -322,7 +322,7 @@ $('#mine').onclick=async e=>{const b=e.target.closest('.del');if(!b)return;
   try{await run('deleteMine',b.dataset.id,me.id,pin);toast('Đã xóa');loadMine();loadAsg()}catch(err){toast(errMsg(err),1)}};
 
 /* ---------- giao việc ---------- */
-const BGD='Ban Giám đốc',isPgd=()=>me.role==='PGĐ',canGive=()=>isPgd()||me.role==='Đội trưởng';
+const BGD='Ban Giám đốc',isPgd=()=>['GĐ','PGĐ'].includes(me.role),canGive=()=>isPgd()||me.role==='Đội trưởng';
 const dmy=d=>d.split('-').reverse().join('/');
 let A={mine:[],given:null},asgAt=0,gRid='',gKey='',gvNext='';
 function setAsg(a){asg=a||null;$('#asgNow').hidden=!asg;$('#asgT').textContent=asg?'Báo cáo cho việc được giao: '+asg.text:''}
