@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <script>
 /* mở trang hoặc quay lại trang: có bản mới thì tự tải lại, không đụng tới phiếu đang nhập */
-(function(){var V='42';
+(function(){var V='43';
 function chk(){fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V}).then(function(t){t=t.trim();
   if(!/^\d+$/.test(t)||t===V||sessionStorage.getItem('xnbt_v')===t)return;
   var b=document.querySelector('#send'),g=document.querySelector('#gSend'),c=document.querySelector('#cSend'),h=document.querySelector('#hSend');
@@ -134,10 +134,10 @@ header.lg{display:grid;grid-template-columns:auto 1fr;column-gap:12px;align-item
 <label for="cDue">Ngày phải hoàn thành</label><input type="date" id="cDue">
 <button class="primary" type="submit" id="cSend">Giao việc</button>
 </form></div></div>
+<button type="button" class="primary" id="gOpen" hidden aria-expanded="false" aria-controls="give">+ Giao việc mới</button>
 <div class="tabs" id="tabs" role="tablist" hidden><button type="button" role="tab" data-t="nhan" id="tabG"></button><button type="button" role="tab" data-t="give">1. Giao việc</button><button type="button" role="tab" data-t="rep"><span id="tabR"></span><span id="tabN"></span></button><button type="button" role="tab" data-t="dh" id="tabD"></button><button type="button" role="tab" data-t="kh" id="tabK"></button></div>
 <div id="nhanBox" hidden><p class="card hint" id="nhan0">Chưa có việc nào được giao.</p></div>
 <div id="giveBox" hidden>
-<button type="button" class="primary" id="gOpen" aria-expanded="false" aria-controls="give">+ Giao việc mới</button>
 <div class="card" id="give" hidden><h2 class="band">Giao việc theo tuần</h2>
 <form id="g" autocomplete="off">
 <label for="gWeek">Tuần</label><select id="gWeek"></select>
@@ -296,7 +296,7 @@ function fillNames(){const t=$('#lTeam').value;$('#lName').innerHTML='<option va
 $('#lTeam').onchange=fillNames;
 $('#login').addEventListener('submit',async e=>{e.preventDefault();const id=$('#lName').value;if(!id){toast('Chọn tên của bạn',1);return}
   try{await signIn(id,$('#lPin').value);ls.set('xnbt_me',{id,pin});enter()}catch(err){toast(errMsg(err),1)}});
-$('#out').onclick=()=>{ls.set('xnbt_me',null);me=null;$('#f').hidden=$('#asgBox').hidden=$('#tabs').hidden=$('#nhanBox').hidden=$('#giveBox').hidden=$('#givenBox').hidden=$('#mineBox').hidden=$('#dhBox').hidden=$('#khBox').hidden=$('#cBox').hidden=$('#out').hidden=true;$('#login').hidden=false;$('#who').textContent='Xí nghiệp Bảo trì';$('#lPin').value=''};
+$('#out').onclick=()=>{ls.set('xnbt_me',null);me=null;$('#f').hidden=$('#gOpen').hidden=$('#asgBox').hidden=$('#tabs').hidden=$('#nhanBox').hidden=$('#giveBox').hidden=$('#givenBox').hidden=$('#mineBox').hidden=$('#dhBox').hidden=$('#khBox').hidden=$('#cBox').hidden=$('#out').hidden=true;$('#login').hidden=false;$('#who').textContent='Xí nghiệp Bảo trì';$('#lPin').value=''};
 
 /* ---------- phiếu ---------- */
 function enter(){
@@ -642,13 +642,13 @@ $('#asgList').onclick=e=>{if(e.target.closest('.more')){if(isPgd()){FT.c.n+=10;r
 const addD=(d,n)=>new Date(Date.parse(d+'T00:00:00Z')+n*864e5).toISOString().slice(0,10),dm=d=>d.slice(8)+'/'+d.slice(5,7);
 const monday=d=>addD(d,-((new Date(d+'T00:00:00Z').getUTCDay()+6)%7));
 const wkNo=w=>Math.round((Date.parse(w)-Date.parse(D.week1))/6048e5)+1,wkName=w=>`Tuần ${wkNo(w)} (${dm(w)} – ${dmy(addD(w,6))})`;
-function setTab(t){$$('#tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));$('#nhanBox').hidden=t!=='nhan';$('#giveBox').hidden=t!=='give';$('#repBox').hidden=t!=='rep';$('#dhBox').hidden=t!=='dh';$('#khBox').hidden=t!=='kh';if(t==='kh')loadKh()}
+function setTab(t){$$('#tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));$('#nhanBox').hidden=t!=='nhan';$('#giveBox').hidden=t!=='give';$('#repBox').hidden=t!=='rep';$('#dhBox').hidden=t!=='dh';$('#khBox').hidden=t!=='kh';gBtn();if(t==='kh')loadKh()}
 $('#tabs').onclick=e=>{const b=e.target.closest('button');if(b){setTab(b.dataset.t);ls.set('xnbt_muc',b.dataset.t)}};
 function initGive(){
   gvOpen.clear();cjOpen.clear();FT.c={k:'',n:10};FT.g={k:''};FT.m=0;$('#cQ').value=$('#gvQ').value='';$('#cQ').hidden=$('#gvQ').hidden=true;
   A={mine:[],given:null};$('#asgList').innerHTML='';$('#cF').hidden=$('#cBox').hidden=$('#asgBox').hidden=$('#givenBox').hidden=true;$('#tabN').textContent='';
   $('#tabs').hidden=!canGive();const tb=$('#tabs [data-t=give]'),tr=$('#tabs [data-t=rep]');isPgd()?$('#tabs').append(tb):$('#tabs').append(tr);$('#tabs').append($('#tabD'));$('#tabs').append($('#tabK'));$('#tabD').hidden=!isTr();$('#tabD').className='';$('#tabG').hidden=!isTr();$('#tabG').textContent='1. Việc được giao';tb.hidden=!canGive();(isTr()?$('#nhanBox'):$('#repBox')).prepend($('#asgBox'));$('#tabK').hidden=!canKh();$('#tabK').className=canGive()?'full':'';$('#tabK').textContent=(isTr()?5:canGive()?3:2)+'. Kế hoạch và báo cáo';if(isTr())initDh();if(canKh())initKh();
-  tb.textContent=isPgd()?'2. Theo dõi công việc theo KH':'2. Việc đã giao';$('#gOpen').hidden=isPgd();$('#gvH').textContent=isPgd()?'Theo dõi công việc theo KH':'Việc đã giao';$('#tabR').textContent=isPgd()?'1. Theo dõi việc công ty giao':(canGive()?3:1)+'. Báo cáo công việc ngày';
+  tb.textContent=isPgd()?'2. Theo dõi công việc theo KH':'2. Việc đã giao';$('#gOpen').hidden=!isTr();$('#gvH').textContent=isPgd()?'Theo dõi công việc theo KH':'Việc đã giao';$('#tabR').textContent=isPgd()?'1. Theo dõi việc công ty giao':(canGive()?3:1)+'. Báo cáo công việc ngày';
   const mt=ls.get('xnbt_muc');setTab(mt==='kh'&&canKh()?mt:!canGive()?'rep':isPgd()?(mt==='give'?mt:'rep'):mt==='give'||mt==='rep'||mt==='dh'?mt:'nhan');
   cShow(false);$('#cDue').min=D.today;
   if(!canGive())return;
@@ -677,8 +677,10 @@ function gAdd(){const n=++gNo,r=document.createElement('div');r.className='gi';r
 <label for="gd${n}">Ngày hoàn thành</label><div class="dbox"></div>`;
   $('#gItems').append(r);gPeople(r);gDue(r);gNum();return r}
 /* phiếu giao việc thu gọn, để danh sách theo dõi hiện ngay trên đầu */
-function gShow(on){$('#give').hidden=!on;$('#gOpen').setAttribute('aria-expanded',on);$('#gOpen').textContent=on?'Thu gọn phiếu giao việc':'+ Giao việc mới'}
-$('#gOpen').onclick=()=>gShow($('#give').hidden);
+/* nút giao việc nằm trên cùng, ở mục nào cũng bấm được: mở mục Việc đã giao kèm phiếu */
+function gBtn(){const on=!$('#give').hidden&&!$('#giveBox').hidden;$('#gOpen').setAttribute('aria-expanded',on);$('#gOpen').textContent=on?'Thu gọn phiếu giao việc':'+ Giao việc mới'}
+function gShow(on){$('#give').hidden=!on;gBtn()}
+$('#gOpen').onclick=()=>{if($('#giveBox').hidden){setTab('give');ls.set('xnbt_muc','give');gShow(true)}else gShow($('#give').hidden)};
 function gReset(){$('#gItems').innerHTML='';gAdd()}
 $('#gAdd').onclick=()=>gAdd().scrollIntoView({behavior:'smooth',block:'center'});
 $('#gItems').onchange=e=>{const r=e.target.closest('.gi');if(e.target.matches('.to'))gPick(r)};
