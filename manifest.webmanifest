@@ -1,6 +1,6 @@
 {
- "name": "Báo cáo ngày XNBT",
- "short_name": "Báo cáo XNBT",
+ "name": "Báo cáo tiến độ XNBT",
+ "short_name": "Báo cáo tiến độ",
  "lang": "vi",
  "id": "./",
  "start_url": "./",

@@ -3,16 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Báo cáo ngày XNBT</title>
+<title>Báo cáo tiến độ XNBT</title>
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#073b6e">
-<meta name="apple-mobile-web-app-title" content="Báo cáo XNBT">
+<meta name="apple-mobile-web-app-title" content="Báo cáo tiến độ">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest.webmanifest">
 <script>
 /* mở trang hoặc quay lại trang: có bản mới thì tự tải lại, không đụng tới phiếu đang nhập */
-(function(){var V='37';
+(function(){var V='38';
 function chk(){fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V}).then(function(t){t=t.trim();
   if(!/^\d+$/.test(t)||t===V||sessionStorage.getItem('xnbt_v')===t)return;
   var b=document.querySelector('#send'),g=document.querySelector('#gSend'),c=document.querySelector('#cSend'),h=document.querySelector('#hSend');
@@ -95,7 +95,7 @@ header.lg{display:grid;grid-template-columns:auto 1fr;column-gap:12px;align-item
 <body>
 <header class="lg">
 <img src="logo.png" alt="HueWACO" width="51" height="64">
-<h1>Báo cáo ngày</h1>
+<h1>Báo cáo tiến độ</h1>
 <p><span id="who">Xí nghiệp Bảo trì</span><button id="out" hidden>Đăng xuất</button></p>
 </header>
 <main>
