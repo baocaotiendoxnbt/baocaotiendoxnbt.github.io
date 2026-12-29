@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <script>
 /* mở trang hoặc quay lại trang: có bản mới thì tự tải lại, không đụng tới phiếu đang nhập */
-(function(){var V='33';
+(function(){var V='34';
 function chk(){fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V}).then(function(t){t=t.trim();
   if(!/^\d+$/.test(t)||t===V||sessionStorage.getItem('xnbt_v')===t)return;
   var b=document.querySelector('#send'),g=document.querySelector('#gSend'),c=document.querySelector('#cSend'),h=document.querySelector('#hSend');
@@ -102,7 +102,7 @@ header.lg{display:grid;grid-template-columns:auto 1fr;column-gap:12px;align-item
 <label for="lName">Họ tên</label><select id="lName"></select>
 <label for="lPin">Mã PIN <small>(do PGĐ cấp)</small></label>
 <input id="lPin" type="password" inputmode="numeric" maxlength="6">
-<button class="primary" type="submit">Vào báo cáo</button>
+<button class="primary" type="submit">Đăng nhập</button>
 <p class="hint">Máy sẽ nhớ tên của bạn, lần sau không cần nhập lại.</p>
 </form>
 
