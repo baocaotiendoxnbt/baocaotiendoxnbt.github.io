@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <script>
 /* mở trang hoặc quay lại trang: có bản mới thì tự tải lại, không đụng tới phiếu đang nhập */
-(function(){var V='32';
+(function(){var V='33';
 function chk(){fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V}).then(function(t){t=t.trim();
   if(!/^\d+$/.test(t)||t===V||sessionStorage.getItem('xnbt_v')===t)return;
   var b=document.querySelector('#send'),g=document.querySelector('#gSend'),c=document.querySelector('#cSend'),h=document.querySelector('#hSend');
@@ -21,8 +21,8 @@ function chk(){fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(functi
 chk();document.addEventListener('visibilitychange',function(){if(!document.hidden)chk()});
 document.addEventListener('DOMContentLoaded',function(){var p=document.createElement('p');p.textContent='Phiên bản '+V;p.style.cssText='text-align:center;color:var(--mute);font-size:13px;margin:0;padding:0 0 24px';document.body.appendChild(p)})})();
 </script>
-<link rel="icon" href="icon-192.png">
-<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png?v=2">
+<link rel="apple-touch-icon" href="icon-180.png?v=2">
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light;--bg:#f4f8fb;--card:#fff;--ink:#0b1b28;--mute:#4b6070;--line:#d5e1ea;--blue:#0b5cad;--deep:#073b6e;--acc:#ff7a00;--ok:#0a8f5a;--bad:#d23b2a}
@@ -84,10 +84,12 @@ button{min-height:46px;border:0;border-radius:10px;padding:0 16px;font-weight:60
 #mates,.gi .chips{margin-top:8px}#mates:empty,.gi .chips:empty{display:none}#mates button,.gi .chips button{background:var(--blue);color:#fff;border-radius:22px;padding:0 14px;min-height:42px;font-weight:500}
 #toast{position:fixed;pointer-events:none;left:50%;bottom:20px;transform:translateX(-50%);color:#fff;padding:12px 18px;border-radius:12px;font-weight:600;display:none;z-index:9;max-width:92vw;text-align:center}
 #load{text-align:center;padding:40px;color:var(--mute)}
+header.lg{display:grid;grid-template-columns:auto 1fr;column-gap:12px;align-items:center}header.lg img{grid-row:1/3;box-sizing:content-box;background:#fff;border-radius:10px;padding:4px 5px;display:block}header.lg h1{align-self:end}header.lg p{align-self:start}header.lg button{white-space:nowrap}
 </style>
 </head>
 <body>
-<header>
+<header class="lg">
+<img src="logo.png" alt="HueWACO" width="51" height="64">
 <h1>Báo cáo ngày</h1>
 <p><span id="who">Xí nghiệp Bảo trì</span><button id="out" hidden>Đăng xuất</button></p>
 </header>
