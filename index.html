@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <script>
 /* mở trang hoặc quay lại trang: có bản mới thì tự tải lại, không đụng tới phiếu đang nhập */
-(function(){var V='43';
+(function(){var V='44';
 function chk(){fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V}).then(function(t){t=t.trim();
   if(!/^\d+$/.test(t)||t===V||sessionStorage.getItem('xnbt_v')===t)return;
   var b=document.querySelector('#send'),g=document.querySelector('#gSend'),c=document.querySelector('#cSend'),h=document.querySelector('#hSend');
@@ -482,8 +482,10 @@ function chipBar(id,f,l){$(id).innerHTML=l.map(x=>`<button type="button" class="
 function finder(id,n){const q=$(id);q.hidden=n<6&&!q.value;const w=flat(q.value).trim().split(/\s+/).filter(Boolean);return w.length?j=>{const t=flat([`công việc ${j.no}`,j.text,...j.who.concat(j.sub||[]).map(a=>a.to+' '+a.team)].join(' '));return w.every(x=>t.includes(x))}:null}
 const jHead=(no,text,tags,sub)=>`<summary><span><b>Công việc ${no}: ${esc(text)}</b><span class="s2">${tags}<small>${esc(sub)}</small></span></span></summary>`;
 const jobs=()=>allJobs().filter(j=>!$('#gvW').value||j.week===$('#gvW').value);
-function allJobs(){const m=new Map(),no={};
-  A.given.filter(a=>!a.cty&&!a.old).forEach(a=>{const g=a.week+'|'+(isPgd()?a.team:''),k=[g,a.from,a.due,a.type,a.task,a.text,a.root].join('|');
+/* việc giao lại từ việc cấp trên không thuộc kế hoạch tuần: Ban Giám đốc chỉ xem ở phần việc công ty giao, trưởng xem ở nhóm riêng (GC), đánh số riêng */
+const GC='0cty';
+function allJobs(){const m=new Map(),no={},top=new Set(A.given.filter(a=>a.cty).map(a=>a.root));
+  A.given.filter(a=>!a.cty&&!a.old&&!(isPgd()&&a.root&&top.has(a.root))).forEach(a=>{const g=!isPgd()&&a.root?GC:a.week+'|'+(isPgd()?a.team:''),k=[g,a.from,a.due,a.type,a.task,a.text,a.root].join('|');
     if(!m.has(k))m.set(k,{...a,g,no:no[g]=(no[g]||0)+1,who:[]});m.get(k).who.push(a)});
   return [...m.values()]}
 const has=(j,k)=>k==='mg'?isNew(j.who):k==='sh'?soon(j.due)&&!has(j,'ht'):k==='vm'?j.who.some(a=>a.issue&&a.st!=='Hoàn thành'):k==='ht'?j.who.every(a=>asgSt(a)==='ht'):j.who.some(a=>asgSt(a)===k);
@@ -498,8 +500,8 @@ function jTag(j){const p=Math.round(j.who.reduce((t,a)=>t+(+a.pct||0),0)/j.who.l
   return (isNew(j.who)?NEW:'')+(`<span class="tag ${k==='ht'?'ok':k}">${{ht:'Hoàn thành',dl:'Đang làm '+Math.min(99,p)+'%',cl:'Chưa làm'}[k]}</span>`)+(j.who.some(a=>a.issue&&a.st!=='Hoàn thành')?VM:'')+(has(j,'qh')?'<span class="tag late">Quá hạn</span>':'')}
 function drawGiven(){
   const k=FT.g.k,l=jobs(),q=finder('#gvQ',l.length),ok=j=>(!k||has(j,k))&&(!q||q(j)),gs=[...new Set(l.filter(ok).map(j=>j.g))].sort(),on=k||q||$('#gvW').value,ex=on&&(gs.length===1||l.filter(ok).length<=10);
-  const old=on?[]:gs.filter(g=>l.every(j=>j.g!==g||has(j,'ht')&&j.week<monday(D.today))).reverse(),wk=g=>{const all=l.filter(j=>j.g===g),show=all.filter(ok),ht=all.filter(j=>has(j,'ht')).length,qh=all.filter(j=>has(j,'qh')).length;if(!show.length)return '';
-    return `<details class="wkd" data-g="${esc(g)}"${ex||gvOpen.has(g)?' open':''}><summary><span>${wkName(all[0].week)}${isPgd()?' · '+esc(all[0].team):''}<small>${show.length<all.length?`${show.length} trong ${all.length} công việc`:all.length+' công việc'}${ht?`, đã xong ${ht}`:''}${qh?`, quá hạn ${qh}`:''}</small></span></summary><div class="gd">`+show.map(j=>`<details class="cj k-${has(j,'ht')?'ht':j.who.some(a=>a.st!=='Chưa làm')?'dl':'cl'}" data-g="${esc(j.who[0].id)}"${cjOpen.has(j.who[0].id)?' open':''}>${jHead(j.no,j.text,jTag(j),`Hạn ${dm(j.due)} · ${j.who.map(a=>a.to).join(', ')}`)}<div class="jr">${j.taskName?`<p class="sub">${esc(j.taskName)}</p>`:''}<p>Ngày phải hoàn thành: <strong>${thu(j.due)}, ${dmy(j.due)}</strong></p>${j.from!==me.name?`<p class="sub">${esc(j.from)} giao</p>`:''}${j.root?'<p class="sub">Từ việc công ty giao</p>':''}<h5>Người làm và báo cáo</h5>`+j.who.map(a=>whoRow(a)).join('')+edBtn(j)+'</div></details>').join('')+'</div></details>'};
+  const old=on?[]:gs.filter(g=>g!==GC&&l.every(j=>j.g!==g||has(j,'ht')&&j.week<monday(D.today))).reverse(),wk=g=>{const all=l.filter(j=>j.g===g),show=all.filter(ok),ht=all.filter(j=>has(j,'ht')).length,qh=all.filter(j=>has(j,'qh')).length;if(!show.length)return '';
+    return `<details class="wkd" data-g="${esc(g)}"${ex||gvOpen.has(g)?' open':''}><summary><span>${g===GC?'Việc cấp trên giao, đã giao lại':wkName(all[0].week)}${isPgd()?' · '+esc(all[0].team):''}<small>${show.length<all.length?`${show.length} trong ${all.length} công việc`:all.length+' công việc'}${ht?`, đã xong ${ht}`:''}${qh?`, quá hạn ${qh}`:''}</small></span></summary><div class="gd">`+show.map(j=>`<details class="cj k-${has(j,'ht')?'ht':j.who.some(a=>a.st!=='Chưa làm')?'dl':'cl'}" data-g="${esc(j.who[0].id)}"${cjOpen.has(j.who[0].id)?' open':''}>${jHead(j.no,j.text,jTag(j),`Hạn ${dm(j.due)} · ${j.who.map(a=>a.to).join(', ')}`)}<div class="jr">${j.taskName?`<p class="sub">${esc(j.taskName)}</p>`:''}<p>Ngày phải hoàn thành: <strong>${thu(j.due)}, ${dmy(j.due)}</strong></p>${j.from!==me.name?`<p class="sub">${esc(j.from)} giao</p>`:''}<h5>Người làm và báo cáo</h5>`+j.who.map(a=>whoRow(a)).join('')+edBtn(j)+'</div></details>').join('')+'</div></details>'};
   $('#gvList').innerHTML=(gs.filter(g=>!old.includes(g)).map(wk).join('')+(old.length?`<details class="dn" data-g="dn"${gvOpen.has('dn')?' open':''}><summary>Các tuần đã xong (${old.length})</summary>${old.map(wk).join('')}</details>`:''))||'<span class="hint">Không có việc nào.</span>';
 }
 function whoRow(a,sub){return `<div class="wk"><div>${esc(a.to)} ${asgTag(a)}${sub||''}${a.at?`<p class="${a.st==='Hoàn thành'?'ok':a.issue?'bad':''}">Báo cáo ${dmy(a.at)}${a.done?': '+esc(a.done):''}${a.issue?`<br>Vướng mắc: ${esc(a.issue)}`:''}</p>`:`<small>${a.cty&&a.pct!==''?'Tiến độ lấy theo cấp dưới':'Chưa có báo cáo'}</small>`}${fileRow(a.files)}${ktLine(a)}</div>${a.mine&&a.st!=='Hoàn thành'?`<button type="button" class="del" data-id="${esc(a.id)}" aria-label="Hủy việc của ${esc(a.to)}">Hủy</button>`:''}</div>`}
