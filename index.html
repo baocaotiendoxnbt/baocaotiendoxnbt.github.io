@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <script>
 /* mở trang hoặc quay lại trang: có bản mới thì tự tải lại, không đụng tới phiếu đang nhập */
-(function(){var V='28';
+(function(){var V='29';
 function chk(){fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V}).then(function(t){t=t.trim();
   if(!/^\d+$/.test(t)||t===V||sessionStorage.getItem('xnbt_v')===t)return;
   var b=document.querySelector('#send'),g=document.querySelector('#gSend'),c=document.querySelector('#cSend'),h=document.querySelector('#hSend');
@@ -268,7 +268,7 @@ function enter(){
 }
 /* ---------- phiếu nhập dở: lưu trên máy theo từng người, gửi xong thì xóa ---------- */
 /* tổ, đội trưởng không trực tiếp làm bảo dưỡng: ô Công việc có danh sách riêng */
-const QL=['Kiểm tra hiện trường',...['Lập báo cáo','Lập kế hoạch'].flatMap(a=>['tuần','tháng','quý','năm'].map(b=>a+' '+b)),'Lập kế hoạch vật tư','Nhận, nhập vật tư'];
+const QL=['Kiểm tra hiện trường','Lập báo cáo tuần/tháng/quý/năm','Lập kế hoạch tuần/tháng/quý/năm','Lập kế hoạch vật tư','Nhận, nhập vật tư'];
 $('#fQl').innerHTML='<option value="">— Chọn công việc —</option>'+QL.map(x=>`<option>${x}</option>`).join('')+'<option value="*">Công việc khác (tự nhập)</option>';
 $('#fQl').onchange=()=>onType();
 const FIELDS=['#fQl','#fQlName','#fType','#fTask','#fPlant','#fPlantName','#fDev','#fAsset','#fProj','#fProjName','#fPs','#fDone','#fHours','#fPct','#fIssue'];
