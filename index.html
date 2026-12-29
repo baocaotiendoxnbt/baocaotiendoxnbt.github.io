@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <script>
 /* mở trang hoặc quay lại trang: có bản mới thì tự tải lại, không đụng tới phiếu đang nhập */
-(function(){var V='34';
+(function(){var V='35';
 function chk(){fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V}).then(function(t){t=t.trim();
   if(!/^\d+$/.test(t)||t===V||sessionStorage.getItem('xnbt_v')===t)return;
   var b=document.querySelector('#send'),g=document.querySelector('#gSend'),c=document.querySelector('#cSend'),h=document.querySelector('#hSend');
@@ -97,7 +97,7 @@ header.lg{display:grid;grid-template-columns:auto 1fr;column-gap:12px;align-item
 <div id="load">Đang tải dữ liệu…</div>
 
 <form id="login" class="card" hidden autocomplete="off">
-<h2>Đăng nhập báo cáo</h2>
+<h2>Đăng nhập hệ thống</h2>
 <label for="lTeam">Đơn vị</label><select id="lTeam"></select>
 <label for="lName">Họ tên</label><select id="lName"></select>
 <label for="lPin">Mã PIN <small>(do PGĐ cấp)</small></label>
