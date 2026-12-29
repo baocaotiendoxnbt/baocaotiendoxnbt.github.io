@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <script>
 /* mở trang hoặc quay lại trang: có bản mới thì tự tải lại, không đụng tới phiếu đang nhập */
-(function(){var V='41';
+(function(){var V='42';
 function chk(){fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V}).then(function(t){t=t.trim();
   if(!/^\d+$/.test(t)||t===V||sessionStorage.getItem('xnbt_v')===t)return;
   var b=document.querySelector('#send'),g=document.querySelector('#gSend'),c=document.querySelector('#cSend'),h=document.querySelector('#hSend');
@@ -344,8 +344,8 @@ function openDraft(){
 }
 $('#f').addEventListener('input',saveDraft);$('#f').addEventListener('change',saveDraft);
 $('#draftX').onclick=()=>{rid=ridKey='';ls.set(draftKey(),null);resetForm();$('#fDate').value=D.today;loadMine()};
-const type=()=>me&&isTr()?'ql':$('#fType').value;
-function onType(){const y=type();$('#boxQl').hidden=y!=='ql';$('#boxType').hidden=$('#matBox').hidden=y==='ql';$('#fQlName').hidden=$('#fQl').value!=='*';$('#boxBd').hidden=y!=='bd';$('#boxLd').hidden=y!=='ld';$('#boxPs').hidden=y!=='ps';onProj();onTask()}
+const type=()=>me&&isTr()?'ql':asg&&asg.ps?'ps':$('#fType').value;
+function onType(){const y=type();$('#boxQl').hidden=y!=='ql';$('#matBox').hidden=y==='ql';$('#boxType').hidden=y==='ql'||!!(asg&&asg.ps);$('#fQlName').hidden=$('#fQl').value!=='*';$('#boxBd').hidden=y!=='bd';$('#boxLd').hidden=y!=='ld';$('#boxPs').hidden=y!=='ps';onProj();onTask()}
 function onProj(){$('#fProjName').hidden=$('#fProj').value!=='*'}
 function fillMates(){const has=$$('#mates button').map(b=>b.dataset.id),l=D.staff.filter(s=>s.id!==me.id&&!has.includes(s.id)).sort((a,b)=>a.name.localeCompare(b.name,'vi'));
   const g=(n,x)=>x.length?`<optgroup label="${esc(n)}">`+x.map(s=>`<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('')+'</optgroup>':'';
@@ -438,8 +438,8 @@ $('#mine').onclick=$('#hm').onclick=async e=>{const dh=!!e.target.closest('#hm')
 const BGD='Ban Giám đốc',isPgd=()=>['GĐ','PGĐ'].includes(me.role),canGive=()=>isPgd()||isTr();
 const dmy=d=>d.split('-').reverse().join('/');
 let A={mine:[],given:null},asgAt=0,gRid='',gKey='',gvNext='';
-function setAsg(a){asg=a||null;$('#asgNow').hidden=!asg;$('#asgT').textContent=asg?'Báo cáo cho việc được giao: '+asg.text:''}
-$('#asgX').onclick=()=>{setAsg(null);saveDraft()};
+function setAsg(a){asg=a||null;$('#asgNow').hidden=!asg;$('#asgT').textContent=asg?(asg.ps?'Báo cáo công trình phát sinh: ':'Báo cáo cho việc được giao: ')+asg.text:''}
+$('#asgX').onclick=()=>{setAsg(null);refresh();saveDraft()};
 async function loadAsg(){
   const id=me.id;asgAt=Date.now();
   try{const r=await run('getAssigned',id,pin);if(!me||me.id!==id)return;A=r;drawAsg()}
@@ -456,10 +456,11 @@ const subs=a=>a.root&&isTr()?(A.given||[]).filter(x=>!x.cty&&x.root===a.root&&x.
 const back=x=>x.st==='Hoàn thành'?`<button type="button" class="tl">Trả lại để làm lại</button><form class="rep rt" data-id="${esc(x.id)}" hidden><label for="rt${esc(x.id)}">Chỗ chưa đạt, cần làm lại</label><textarea class="rn" id="rt${esc(x.id)}" rows="2" maxlength="500"></textarea><button class="primary" type="submit">Trả lại cho ${esc(x.to)}</button></form>`:'';
 function drawAsg(){
   if(isPgd()){drawCty();drawWeeks();return}
-  $('#asgBox').hidden=!A.mine.length;$('#tabN').textContent=A.mine.length&&!isTr()?` (${A.mine.length} việc được giao)`:'';
-  const ck=A.mine.filter(a=>xong(subs(a))).length;$('#tabG').textContent=`1. Việc được giao (${A.mine.length})${ck?`, ${ck} chờ kiểm tra`:''}`;if(ck)A.mine.sort((a,b)=>!!xong(subs(b))-!!xong(subs(a)));$('#nhan0').hidden=!!A.mine.length;
+  const fin=A.fin||[];$('#asgBox').hidden=!A.mine.length&&!fin.length;$('#tabN').textContent=A.mine.length&&!isTr()?` (${A.mine.length} việc được giao)`:'';
+  const ck=A.mine.filter(a=>xong(subs(a))).length;$('#tabG').textContent=`1. Việc được giao (${A.mine.length})${ck?`, ${ck} chờ kiểm tra`:''}`;if(ck)A.mine.sort((a,b)=>!!xong(subs(b))-!!xong(subs(a)));$('#nhan0').hidden=!!(A.mine.length||fin.length);
   $('#asgH').textContent='Việc được giao: '+A.mine.length+' việc';
-  const mn=FT.m||(isTr()?6:5);$('#asgList').innerHTML='<div class="gd">'+A.mine.slice(0,mn).map(a=>`<div class="task"><b>${esc(a.text)}</b>${a.taskName?`<p class="sub">${esc(a.taskName)}</p>`:''}<p>Ngày phải hoàn thành: <strong>${thu(a.due)}, ${dmy(a.due)}</strong></p><p class="sub">${esc(a.from)} giao${a.week?` · Tuần ${wkNo(a.week)}`:''}</p>${ktLine(a)}${isNew([a])?NEW:''}${asgTag(a)}${fileRow(a.files)}${(l=>l.length?`<h5>Người trong đội thực hiện: ${l.filter(x=>x.st==='Hoàn thành').length}/${l.length} người xong</h5>${l.map(x=>whoRow(x)+back(x)).join('')}${xong(l)?'<p class="from" style="margin-top:10px">Người trong đội đã báo xong. Kiểm tra lại, đạt thì báo hoàn thành lên Ban Giám đốc.</p>':''}`:'')(subs(a))}<button type="button" class="go" data-id="${esc(a.id)}">${!canGive()?'Báo cáo việc này':xong(subs(a))?'Đạt, báo hoàn thành':'Báo tiến độ việc này'}</button>${canGive()?repForm(a,subs(a)):''}${canGive()?`<button type="button" class="on" data-id="${esc(a.id)}">Giao lại cho người trong đội</button>`:''}</div>`).join('')+'</div>'+(A.mine.length>mn?`<button type="button" class="ghost more">Xem thêm ${A.mine.length-mn} việc</button>`:'');
+  const mn=FT.m||(isTr()?6:5);$('#asgList').innerHTML='<div class="gd">'+A.mine.slice(0,mn).map(a=>`<div class="task"><b>${esc(a.text)}</b>${a.taskName?`<p class="sub">${esc(a.taskName)}</p>`:''}<p>Ngày phải hoàn thành: <strong>${thu(a.due)}, ${dmy(a.due)}</strong></p><p class="sub">${esc(a.from)} giao${a.week?` · Tuần ${wkNo(a.week)}`:''}</p>${ktLine(a)}${isNew([a])?NEW:''}${asgTag(a)}${fileRow(a.files)}${(l=>l.length?`<h5>Người trong đội thực hiện: ${l.filter(x=>x.st==='Hoàn thành').length}/${l.length} người xong</h5>${l.map(x=>whoRow(x)+back(x)).join('')}${xong(l)?'<p class="from" style="margin-top:10px">Người trong đội đã báo xong. Kiểm tra lại, đạt thì báo hoàn thành lên '+esc(a.par?'Phó Giám đốc':a.from)+'.</p>':''}`:'')(subs(a))}<button type="button" class="go" data-id="${esc(a.id)}">${!canGive()?'Báo cáo việc này':xong(subs(a))?'Đạt, báo hoàn thành':'Báo tiến độ việc này'}</button>${canGive()?repForm(a,subs(a)):''}${canGive()?`<button type="button" class="on" data-id="${esc(a.id)}">Giao lại cho người trong đội</button>`:''}</div>`).join('')+'</div>'+(A.mine.length>mn?`<button type="button" class="ghost more">Xem thêm ${A.mine.length-mn} việc</button>`:'')
+    +(fin.length?`<details class="dn" data-g="dn"${cjOpen.has('dn')?' open':''}><summary>Đã báo hoàn thành (${fin.length})</summary><div class="gd">${fin.map(a=>`<div class="task"><b>${esc(a.text)}</b><p class="sub">${esc(a.from)} giao</p>${whoRow({...a,mine:false})}${subs(a).length?`<div class="sb"><h5>Người trong đội thực hiện:</h5>${subs(a).map(x=>whoRow({...x,mine:false})).join('')}</div>`:''}</div>`).join('')}</div></details>`:'');
   drawWeeks();
 }
 function drawWeeks(){
@@ -501,7 +502,7 @@ function drawGiven(){
     return `<details class="wkd" data-g="${esc(g)}"${ex||gvOpen.has(g)?' open':''}><summary><span>${wkName(all[0].week)}${isPgd()?' · '+esc(all[0].team):''}<small>${show.length<all.length?`${show.length} trong ${all.length} công việc`:all.length+' công việc'}${ht?`, đã xong ${ht}`:''}${qh?`, quá hạn ${qh}`:''}</small></span></summary><div class="gd">`+show.map(j=>`<details class="cj k-${has(j,'ht')?'ht':j.who.some(a=>a.st!=='Chưa làm')?'dl':'cl'}" data-g="${esc(j.who[0].id)}"${cjOpen.has(j.who[0].id)?' open':''}>${jHead(j.no,j.text,jTag(j),`Hạn ${dm(j.due)} · ${j.who.map(a=>a.to).join(', ')}`)}<div class="jr">${j.taskName?`<p class="sub">${esc(j.taskName)}</p>`:''}<p>Ngày phải hoàn thành: <strong>${thu(j.due)}, ${dmy(j.due)}</strong></p>${j.from!==me.name?`<p class="sub">${esc(j.from)} giao</p>`:''}${j.root?'<p class="sub">Từ việc công ty giao</p>':''}<h5>Người làm và báo cáo</h5>`+j.who.map(a=>whoRow(a)).join('')+edBtn(j)+'</div></details>').join('')+'</div></details>'};
   $('#gvList').innerHTML=(gs.filter(g=>!old.includes(g)).map(wk).join('')+(old.length?`<details class="dn" data-g="dn"${gvOpen.has('dn')?' open':''}><summary>Các tuần đã xong (${old.length})</summary>${old.map(wk).join('')}</details>`:''))||'<span class="hint">Không có việc nào.</span>';
 }
-function whoRow(a,sub){return `<div class="wk"><div>${esc(a.to)} ${asgTag(a)}${sub||''}${a.at?`<p class="${a.st==='Hoàn thành'?'ok':a.issue?'bad':''}">Báo cáo ${dmy(a.at)}${a.done?': '+esc(a.done):''}${a.issue?`<br>Vướng mắc: ${esc(a.issue)}`:''}</p>`:`<small>${a.cty&&a.pct!==''?'Tiến độ lấy theo người trong đội':'Chưa có báo cáo'}</small>`}${fileRow(a.files)}${ktLine(a)}</div>${a.mine&&a.st!=='Hoàn thành'?`<button type="button" class="del" data-id="${esc(a.id)}" aria-label="Hủy việc của ${esc(a.to)}">Hủy</button>`:''}</div>`}
+function whoRow(a,sub){return `<div class="wk"><div>${esc(a.to)} ${asgTag(a)}${sub||''}${a.at?`<p class="${a.st==='Hoàn thành'?'ok':a.issue?'bad':''}">Báo cáo ${dmy(a.at)}${a.done?': '+esc(a.done):''}${a.issue?`<br>Vướng mắc: ${esc(a.issue)}`:''}</p>`:`<small>${a.cty&&a.pct!==''?'Tiến độ lấy theo cấp dưới':'Chưa có báo cáo'}</small>`}${fileRow(a.files)}${ktLine(a)}</div>${a.mine&&a.st!=='Hoàn thành'?`<button type="button" class="del" data-id="${esc(a.id)}" aria-label="Hủy việc của ${esc(a.to)}">Hủy</button>`:''}</div>`}
 /* kiểm tra hiện trường: tổ, đội trưởng ghi cho từng việc của người trong đội */
 const ktLine=a=>a.chk?`<p class="kt ${a.chk==='Đạt'?'ok':a.chk==='Chưa đạt'?'bad':''}">Kiểm tra ${dmy(a.chkAt)}: ${esc(a.chk)}${a.note?'. '+esc(a.note):''}</p>`:'';
 const DHF=[['','Tất cả',()=>1],['kt','Cần kiểm tra',a=>a.st==='Hoàn thành'?a.chk!=='Đạt'&&a.chk!=='Chưa đạt':a.chk==='Chờ kiểm tra lại'],['kd','Chưa đạt',a=>a.chk==='Chưa đạt'],['qh','Quá hạn',a=>asgSt(a)==='qh'],['vm','Có vướng mắc',a=>a.issue&&a.st!=='Hoàn thành']];
@@ -521,15 +522,15 @@ $('#dhList').addEventListener('submit',async e=>{e.preventDefault();const f=e.ta
   try{await run('checkAssigned',{staff:me.id,pin,id:f.dataset.id,kq:kq.value,note:kn.value.trim()});toast('Đã lưu kiểm tra ✓');loadAsg()}
   catch(err){toast('Chưa lưu được: '+errMsg(err),1);b.disabled=false;b.textContent='Lưu kiểm tra'}});
 /* sửa việc đã giao, ngay trong ô công việc */
-const edBtn=j=>!has(j,'ht')&&j.who.every(a=>a.mine)?'<button type="button" class="edb">Sửa việc này</button><form class="rep ed" hidden></form>':'';
+const edBtn=j=>j.who.length&&!has(j,'ht')&&j.who.every(a=>a.mine)?'<button type="button" class="edb">Sửa việc này</button><form class="rep ed" hidden></form>':'';
 let ED=null;
-function edOpen(b){const box=b.closest('.cj'),g=box.dataset.g,cty=!!b.closest('#asgList'),j=cty?ctyJobs().find(x=>x.root===g):jobs().find(x=>x.who[0].id===g),f=b.nextElementSibling;if(!j)return;
+function edOpen(b){const box=b.closest('.cj'),g=box.dataset.g,cty=!!b.closest('#asgList'),j=cty?ctyJobs().find(x=>x.root===g):jobs().find(x=>x.who[0].id===g),f=b.nextElementSibling;if(!j)return;if(cty)j.who=j.ed;
   $$('.ed').forEach(x=>{x.hidden=true;x.innerHTML='';x.previousElementSibling.hidden=false});b.hidden=true;f.hidden=false;
   const ds=cty?[]:[...new Set([0,1,2,3,4,5,6].map(n=>addD(j.week,n)).filter(d=>d>=D.today).concat(j.due))].sort();
-  ED={ids:j.who.map(a=>a.id),lock:j.who.filter(a=>a.st!=='Chưa làm').map(a=>a.toId),to:j.who.map(a=>[a.toId,a.to]),can:cty?D.recv:D.staff.filter(s=>s.team===j.team&&s.name!==j.from)};
+  ED={ids:j.who.map(a=>a.id),lock:j.who.filter(a=>a.st!=='Chưa làm'||cty&&j.kid(a).length).map(a=>a.toId),to:j.who.map(a=>[a.toId,a.to]),can:cty?D.recv:D.staff.filter(s=>s.team===j.team&&s.name!==j.from)};
   f.innerHTML=`<label for="edT">Nội dung công việc</label><textarea id="edT" rows="3" maxlength="500">${esc(j.text)}</textarea><label for="edD">Ngày hoàn thành</label>${cty?`<input type="date" id="edD" value="${j.due}">`:`<select id="edD">${ds.map(d=>`<option value="${d}"${d===j.due?' selected':''}>${thu(d)}, ${dmy(d)}</option>`).join('')}</select>`}<label for="edP">Người nhận việc <small>(bấm ✕ để bỏ)</small></label><div class="chips" id="edC"></div><select id="edP" style="margin-top:8px"></select><button class="primary" type="submit">Lưu thay đổi</button><button type="button" class="edx">Không sửa nữa</button>`;
   $('#edP').onchange=e=>{const s=ED.can.find(x=>x.id===e.target.value);if(s){ED.to.push([s.id,s.name]);edDraw()}};edDraw()}
-function edDraw(){$('#edC').innerHTML=ED.to.map(x=>ED.lock.includes(x[0])?`<span class="tag">${esc(x[1])} · đã báo cáo</span>`:`<button type="button" data-id="${esc(x[0])}" aria-label="Bỏ ${esc(x[1])}">${esc(x[1])} ✕</button>`).join('');
+function edDraw(){$('#edC').innerHTML=ED.to.map(x=>ED.lock.includes(x[0])?`<span class="tag">${esc(x[1])} · đang thực hiện</span>`:`<button type="button" data-id="${esc(x[0])}" aria-label="Bỏ ${esc(x[1])}">${esc(x[1])} ✕</button>`).join('');
   $('#edP').innerHTML='<option value="">— Chọn thêm người —</option>'+ED.can.filter(s=>!ED.to.some(x=>x[0]===s.id)).map(s=>`<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('')}
 /* trả về true nếu cú bấm thuộc phần sửa việc */
 function edClick(e){const t=e.target,b=t.closest('.edb');if(b){edOpen(b);return true}const f=t.closest('.ed');if(!f)return false;
@@ -550,25 +551,28 @@ $('#asgList').addEventListener('submit',async e=>{const f=e.target;if(!f.matches
   catch(err){toast('Chưa trả lại được: '+errMsg(err),1);b.disabled=false;b.textContent=h}});
 $('#asgList').addEventListener('submit',edSend);$('#gvList').addEventListener('submit',edSend);
 /* việc công ty: giao cho PGĐ và tổ, đội trưởng; trưởng giao lại cho người trong đội; theo dõi chung trong một ô */
-const CST={cl:'Chưa làm',dl:'Đang làm',cx:'Chờ xác nhận',ht:'Hoàn thành'};
-function ctyJobs(){const m=new Map(),ok=a=>a.st==='Hoàn thành',tl=j=>{const t=j.who.filter(a=>a.team!==BGD);return t.length?t:j.sub},ck=a=>a.st==='Chờ kiểm tra';
+const CST={cl:'Chưa làm',dl:'Đang làm',cx:'Chờ kiểm tra',ht:'Hoàn thành'};
+function ctyJobs(){const m=new Map(),ok=a=>a.st==='Hoàn thành',on=a=>a.st!=='Chưa làm';
   A.given.filter(a=>a.cty).forEach(a=>{if(!m.has(a.root))m.set(a.root,{...a,no:a.no||m.size+1,who:[],sub:[]});m.get(a.root).who.push(a)});
   A.given.forEach(a=>{if(!a.cty&&m.has(a.root))m.get(a.root).sub.push(a)});
-  return [...m.values()].map(j=>({...j,p:(x=>Math.min(99,Math.round(x.reduce((t,a)=>t+(+a.pct||0),0)/x.length)))(tl(j).length?tl(j):j.who),wt:tl(j).some(ck),fin:j.who.map(a=>a.at).sort().pop()||j.due,late:j.who.some(a=>a.late),k:j.who.every(ok)?'ht':tl(j).length&&tl(j).every(a=>ok(a)||ck(a))?'cx':j.sub.length||j.who.some(a=>a.st!=='Chưa làm')?'dl':'cl'}))
-    .sort((a,b)=>(a.k==='ht')-(b.k==='ht')||a.due.localeCompare(b.due))}
+  /* top: người nhận đầu chuỗi; kid: những người cấp dưới được giao tiếp; my: phần của tôi trong chuỗi; ed: những người tôi trực tiếp giao */
+  return [...m.values()].map(j=>{const all=j.who.concat(j.sub),kid=a=>all.filter(x=>x.par===a.id),top=all.filter(a=>!all.some(p=>p.id===a.par)),xg=a=>ok(a)||a.st==='Chờ kiểm tra'||kid(a).length>0&&kid(a).every(xg),my=j.who.find(a=>a.toId===me.id);
+    return {...j,all,kid,top,my,need:!!my&&!ok(my)&&kid(my).length>0&&kid(my).every(ok),ed:j.who.filter(a=>a.mine),p:Math.min(99,Math.round(top.reduce((t,a)=>t+(+a.pct||0),0)/top.length)),wt:j.who.some(a=>a.team!==BGD&&!ok(a))?'Chờ trưởng kiểm tra':'Chờ PGĐ kiểm tra',
+      fin:top.map(a=>a.at).sort().pop()||j.due,late:j.who.some(a=>a.late),k:top.every(ok)?'ht':top.every(xg)?'cx':all.some(on)?'dl':'cl'}})
+    .sort((a,b)=>(a.k==='ht')-(b.k==='ht')||b.need-a.need||a.due.localeCompare(b.due))}
 /* mỗi việc thu gọn còn tên việc, bấm vào mới xổ ra */
 const cjOpen=new Set();
 function drawCty(){
   const f=FT.c,l=ctyJobs(),un=l.filter(j=>j.k!=='ht'),dn=l.filter(j=>j.k==='ht').sort((a,b)=>b.fin.localeCompare(a.fin)),n=un.length,q=finder('#cQ',l.length);
-  $('#cBox').hidden=$('#asgBox').hidden=$('#cF').hidden=false;$('#tabN').textContent=n?` (${n} việc)`:'';$('#asgH').textContent='Theo dõi việc công ty giao';
+  $('#cBox').hidden=$('#asgBox').hidden=$('#cF').hidden=false;const nk=l.filter(j=>j.need).length;$('#tabN').textContent=n?` (${n} việc${nk?`, ${nk} chờ bạn kiểm tra`:''})`:'';$('#asgH').textContent='Theo dõi việc công ty giao';
   const is={mg:j=>j.k==='cl'&&isNew(j.who),qh:j=>j.late&&j.k!=='ht',sh:j=>soon(j.due)&&!j.late&&j.k!=='ht'},by=k=>l.filter(is[k]||(j=>j.k===k)).length;
   chipBar('#cF',f,[['','Chưa xong',n],['mg','Mới giao',by('mg')],['qh','Quá hạn',by('qh')],['sh','Sắp đến hạn',by('sh')],...Object.keys(CST).map(x=>[x,CST[x],by(x)])]);
-  const k=f.k,list=(k==='ht'?dn:k?un.filter(is[k]||(j=>j.k===k)):q?un.concat(dn):un).filter(j=>!q||q(j)),show=list.slice(0,f.n),card=j=>{const me1=A.mine.find(a=>a.root===j.root),sum=l=>`${l.filter(a=>a.st==='Hoàn thành').length}/${l.length} người xong, tiến độ chung ${Math.round(l.reduce((t,a)=>t+(+a.pct||0),0)/l.length)}%`,
-      rows=(l,f)=>l.map(a=>whoRow(a,`<small>${esc(a.team)}${a.text!==j.text?' · '+esc(a.text):''}${a.due!==j.due?' · xong trước '+dmy(a.due):''}</small>`)+(f&&a.team!==BGD?back(a)+kid(a):'')).join(''),kid=a=>{const l=j.sub.filter(x=>x.team===a.team);return l.length?`<div class="sb"><h5>${esc(a.to)} giao lại cho:</h5>${rows(l)}</div>`:''},lone=j.sub.filter(x=>!j.who.some(a=>a.team===x.team));
-    return `<details class="cj k-${j.k}" data-g="${esc(j.root)}"${cjOpen.has(j.root)?' open':''}>${jHead(j.no,j.text,`${is.mg(j)?NEW:''}<span class="tag ${j.k==='ht'?'ok':j.k}">${j.k==='cx'&&j.wt?'Chờ trưởng kiểm tra':CST[j.k]}${j.k==='dl'?` ${j.p}%`:''}</span>${j.who.concat(j.sub).some(a=>a.issue&&a.st!=='Hoàn thành')?VM:''}${j.late?`<span class="tag late">${j.k==='ht'?'Trễ hạn':'Quá hạn'}</span>`:''}`,j.k==='ht'?'Xong '+dm(j.fin):'Hạn '+dm(j.due))}<div class="task">${j.src?`<p class="sub">${esc(j.src)}</p>`:''}<p>Ngày phải hoàn thành: <strong>${thu(j.due)}, ${dmy(j.due)}</strong></p>
-<h5>Người nhận việc: ${sum(j.who)}</h5>${rows(j.who,1)}
-${lone.length?`<h5>Người trong tổ, đội cùng làm: ${sum(lone)}</h5>${rows(lone)}`:''}${j.k==='cx'?j.wt?'<p class="from" style="margin-top:10px">Người làm đã báo xong. Tổ, đội trưởng đang kiểm tra trước khi báo hoàn thành.</p>':'<p class="from" style="margin-top:10px">Tổ, đội đã báo xong hết. Phó Giám đốc nhận việc kiểm tra rồi báo tiến độ 100% để xác nhận hoàn thành.</p>':''}
-${j.k!=='ht'?`<button type="button" class="on" data-id="${esc(j.id)}">Giao thêm người</button>`:''}${edBtn(j)}${me1?`<button type="button" class="go" data-id="${esc(me1.id)}">Báo tiến độ việc này</button>${repForm(me1)}`:''}</div></details>`};
+  const k=f.k,list=(k==='ht'?dn:k?un.filter(is[k]||(j=>j.k===k)):q?un.concat(dn):un).filter(j=>!q||q(j)),show=list.slice(0,f.n),card=j=>{const me1=j.my&&A.mine.find(a=>a.id===j.my.id),mk=me1?j.kid(j.my):[],pgd=me.role==='PGĐ',can=j.k!=='ht'&&(pgd?me1||!j.my&&j.ed.length:1),
+      /* cả chuỗi lồng theo cấp: Phó Giám đốc, tổ đội trưởng, người làm */
+      node=a=>{const l=j.kid(a);return whoRow({...a,mine:a.cty&&a.mine&&!l.length},`<small>${a.team===BGD?'Phó Giám đốc':a.cty?'Trưởng '+esc(a.team):esc(a.team)}${a.text!==j.text?' · '+esc(a.text):''}${a.due!==j.due?' · xong trước '+dmy(a.due):''}</small>`)+(a.cty&&a.mine&&!(j.my&&j.my.st==='Hoàn thành')?back(a):'')+(l.length?`<div class="sb"><h5>${esc(a.to)} giao cho:</h5>${l.map(node).join('')}</div>`:'')};
+    return `<details class="cj k-${j.k}" data-g="${esc(j.root)}"${cjOpen.has(j.root)?' open':''}>${jHead(j.no,j.text,`${is.mg(j)?NEW:''}<span class="tag ${j.k==='ht'?'ok':j.k}">${j.need?'Chờ bạn kiểm tra':j.k==='cx'?j.wt:CST[j.k]}${j.k==='dl'&&!j.need?` ${j.p}%`:''}</span>${j.all.some(a=>a.issue&&a.st!=='Hoàn thành')?VM:''}${j.late?`<span class="tag late">${j.k==='ht'?'Trễ hạn':'Quá hạn'}</span>`:''}`,j.k==='ht'?'Xong '+dm(j.fin):'Hạn '+dm(j.due))}<div class="task">${j.src?`<p class="sub">${esc(j.src)}</p>`:''}<p>Ngày phải hoàn thành: <strong>${thu(j.due)}, ${dmy(j.due)}</strong></p>
+<h5>${esc(j.top[0].from)} giao cho:</h5>${j.top.map(node).join('')}${j.need?'<p class="from" style="margin-top:10px">Tổ, đội trưởng đã báo hoàn thành. Kiểm tra lại, đạt thì báo hoàn thành lên Giám đốc.</p>':''}
+${me1?`<button type="button" class="go" data-id="${esc(me1.id)}">${xong(mk)?'Đạt, báo hoàn thành':'Báo tiến độ việc này'}</button>${repForm(me1,mk)}`:''}${can?`<button type="button" class="on" data-id="${esc(j.id)}">${pgd&&!mk.length&&me1?'Giao cho tổ, đội trưởng':'Giao thêm người'}</button>`:''}${edBtn({...j,who:j.ed})}</div></details>`};
   /* việc đã xong gom vào một nhóm thu gọn, nhiều tháng thì chia theo tháng */
   const gd=l=>l.length?`<div class="gd">${l.map(card).join('')}</div>`:'',grp=(g,h,x)=>`<details class="dn" data-g="${g}"${cjOpen.has(g)?' open':''}><summary>${h}</summary>${x}</details>`,ms=[...new Set(dn.map(j=>j.fin.slice(0,7)))];
   $('#asgList').innerHTML=(gd(show)||`<p class="hint">${q||k||!dn.length?'Không có việc nào.':'Không còn việc nào chưa xong.'}</p>`)
@@ -579,13 +583,13 @@ $('#cF').onclick=e=>{const b=e.target.closest('button');if(b){FT.c.k=b.dataset.k
 $('#cQ').oninput=()=>{FT.c.n=10;drawCty()};
 $('#gvF').onclick=e=>{const b=e.target.closest('button');if(b){FT.g.k=b.dataset.k;drawFilter()}};
 $('#gvQ').oninput=drawGiven;
-function cShow(on){$('#cNew').hidden=!on;$('#cOpen').setAttribute('aria-expanded',on);$('#cOpen').textContent=on?'Thu gọn':'+ Giao việc tổ, đội';if(!on){$('#c').reset();cPeople(null)}}
+function cShow(on){$('#cNew').hidden=!on;$('#cOpen').setAttribute('aria-expanded',on);$('#cOpen').textContent=on?'Thu gọn':me&&me.role==='GĐ'?'+ Giao việc Phó Giám đốc':'+ Giao việc tổ, đội';$('#cNew .band').textContent=me&&me.role==='GĐ'?'Giao việc Phó Giám đốc':'Giao việc tổ, đội';if(!on){$('#c').reset();cPeople(null)}}
 /* a: việc công ty đang có, để giao thêm người; không có a là việc mới */
 let cRoot='';
 function cPeople(a){cRoot=a?a.root:'';const got=a?A.given.filter(x=>x.cty&&x.root===a.root).map(x=>x.to):[];
   $('#cMore').hidden=!a;$('#cMore').textContent=a?'Giao thêm người cho việc: '+a.text:'';$('#cSrcBox').hidden=!!a;if(a){$('#cTx').value=a.text;$('#cDue').value=a.due<D.today?'':a.due}
-  const g=(h,l)=>l.length?`<p class="gr">${h}</p>`+l.map(s=>`<label class="chk"><input type="checkbox" value="${esc(s.id)}"><span>${esc(s.name)}${s.team===BGD?'':` · ${esc(s.role)} ${esc(s.team.replace(/^(Đội|Tổ) /,''))}`}</span></label>`).join(''):'',r=D.recv.filter(s=>!got.includes(s.name)),t=r.filter(s=>s.team!==BGD).sort((x,y)=>D.teams.indexOf(x.team)-D.teams.indexOf(y.team));
-  $('#cTo').innerHTML=g('Phó Giám đốc',r.filter(s=>s.team===BGD))+g('Tổ, đội trưởng',t)||'<p class="hint">Việc này đã giao đủ người.</p>'}
+  const g=(h,l)=>l.length?`<p class="gr">${h}</p>`+l.map(s=>`<label class="chk"><input type="checkbox" value="${esc(s.id)}"><span>${esc(s.name)}${s.team===BGD?s.duty&&s.duty.length?' · phụ trách '+esc(s.duty.join(', ')):'':` · ${esc(s.role)} ${esc(s.team.replace(/^(Đội|Tổ) /,''))}`}</span></label>`).join(''):'',r=D.recv.filter(s=>!got.includes(s.name)),t=r.filter(s=>s.team!==BGD).sort((x,y)=>D.teams.indexOf(x.team)-D.teams.indexOf(y.team));
+  $('#cTo').innerHTML=g('Phó Giám đốc phụ trách',r.filter(s=>s.team===BGD))+g('Tổ, đội trưởng',t)||'<p class="hint">Việc này đã giao đủ người.</p>'}
 $('#cOpen').onclick=()=>cShow($('#cNew').hidden);
 let cRid='',cKey='';
 $('#c').addEventListener('submit',async e=>{e.preventDefault();
@@ -602,7 +606,7 @@ $('#c').addEventListener('submit',async e=>{e.preventDefault();
 function giveOn(a){
   setTab('give');gShow(true);
   let r=$('#gItems .gi:last-child');if(!r||r.querySelector('.tx').value.trim())r=gAdd();
-  r.dataset.root=a.root||'';r.querySelector('.tx').value=a.text;
+  r.dataset.root=a.root||'';r.querySelector('.tx').value=a.text;if(a.root){const k=r.querySelector('.tk');k.value='';k.hidden=k.previousElementSibling.hidden=true}
   const f=r.querySelector('.from');f.hidden=false;f.textContent=`Giao từ ${a.root?'việc công ty':'việc được giao'}, phải xong ngày ${dmy(a.due)}. Có thể sửa lại nội dung.`;
   $('#give').scrollIntoView({behavior:'smooth'})}
 $('#gvW').onchange=drawFilter;
@@ -612,7 +616,7 @@ async function cancelJob(e){const b=e.target.closest('.del');if(!b||!twice(b,'Ch
   try{await run('cancelAssign',b.dataset.id,me.id,pin);toast('Đã hủy việc')}catch(err){toast(errMsg(err),1)}loadAsg()}
 $('#gvList').onclick=e=>{const s=e.target.closest('summary');if(!s)return edClick(e)||cancelJob(e);const d=s.parentNode;(d.matches('.cj')?cjOpen:gvOpen)[d.open?'delete':'add'](d.dataset.g)};
 /* Ban Giám đốc báo tiến độ ngay trong ô việc, không cần phiếu báo cáo ngày */
-const repForm=(a,l=[])=>`<form class="rep" data-id="${esc(a.id)}" hidden>${xong(l)?'<input type="hidden" class="rp" data-fix value="100">':l.length?`<p class="from">Tiến độ lấy theo người trong đội: ${+a.pct||0}%</p><input type="hidden" class="rp" data-fix value="${Math.min(99,+a.pct||0)}">`:`<label for="rp${esc(a.id)}">Tiến độ</label><select class="rp" id="rp${esc(a.id)}">${$('#fPct').innerHTML}</select>`}<label for="rd${esc(a.id)}">Kết quả thực hiện</label><textarea class="rd" id="rd${esc(a.id)}" rows="2" maxlength="1000">${esc(a.done||(xong(l)?l.filter(x=>x.done).map(x=>x.to+': '+x.done).join('\n').slice(0,1000):''))}</textarea><label for="ri${esc(a.id)}">Vướng mắc</label><textarea class="ri" id="ri${esc(a.id)}" rows="2" maxlength="1000">${esc(a.issue)}</textarea>${fpBox()}<button class="primary" type="submit">Gửi báo cáo</button></form>`;
+const repForm=(a,l=[])=>`<form class="rep" data-id="${esc(a.id)}" hidden>${xong(l)?'<input type="hidden" class="rp" data-fix value="100">':l.length?`<p class="from">Tiến độ lấy theo cấp dưới: ${+a.pct||0}%</p><input type="hidden" class="rp" data-fix value="${Math.min(99,+a.pct||0)}">`:`<label for="rp${esc(a.id)}">Tiến độ</label><select class="rp" id="rp${esc(a.id)}">${$('#fPct').innerHTML}</select>`}<label for="rd${esc(a.id)}">Kết quả thực hiện</label><textarea class="rd" id="rd${esc(a.id)}" rows="2" maxlength="1000">${esc(xong(l)&&l.filter(x=>x.done).map(x=>(l.length>1?x.to+': ':'')+x.done).join('\n').slice(0,1000)||a.done)}</textarea><label for="ri${esc(a.id)}">Vướng mắc</label><textarea class="ri" id="ri${esc(a.id)}" rows="2" maxlength="1000">${esc(a.issue)}</textarea>${fpBox()}<button class="primary" type="submit">Gửi báo cáo</button></form>`;
 $('#asgList').addEventListener('submit',async e=>{e.preventDefault();const f=e.target,q=c=>f.querySelector(c),b=q('.primary');
   if(q('.rp').value===''){toast('Chọn tiến độ',1);q('.rp').focus();return}
   b.disabled=true;b.textContent='Đang gửi…';
@@ -632,7 +636,7 @@ $('#asgList').onclick=e=>{if(e.target.closest('.more')){if(isPgd()){FT.c.n+=10;r
     if(a.type==='bd')$('#fTask').value=[...$('#fTask').options].some(x=>x.value===a.task)?a.task:'';
     else if(a.type==='ld'){$('#fProj').value='*';$('#fProjName').value=a.text}
     else $('#fPs').value=a.text;
-    setAsg({id:a.id,text:a.text});refresh();b.textContent='Báo cáo việc này';delete b.dataset.ok}
+    setAsg({id:a.id,text:a.text,ps:!!a.root});refresh();b.textContent='Báo cáo việc này';delete b.dataset.ok}
   $('#f').scrollIntoView({behavior:'smooth'})};
 /* tổ, đội trưởng: mục 1 giao việc, mục 2 báo cáo ngày, mục 3 điều hành; Ban Giám đốc: mục 2 là việc công ty giao; người khác chỉ có báo cáo */
 const addD=(d,n)=>new Date(Date.parse(d+'T00:00:00Z')+n*864e5).toISOString().slice(0,10),dm=d=>d.slice(8)+'/'+d.slice(5,7);
