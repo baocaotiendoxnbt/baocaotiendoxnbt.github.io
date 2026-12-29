@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <script>
 /* mở trang hoặc quay lại trang: có bản mới thì tự tải lại, không đụng tới phiếu đang nhập */
-(function(){var V='47';
+(function(){var V='48';
 function chk(){fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V}).then(function(t){t=t.trim();
   if(!/^\d+$/.test(t)||t===V||sessionStorage.getItem('xnbt_v')===t)return;
   var b=document.querySelector('#send'),g=document.querySelector('#gSend'),c=document.querySelector('#cSend'),h=document.querySelector('#hSend');
@@ -440,9 +440,12 @@ const dmy=d=>d.split('-').reverse().join('/');
 let A={mine:[],given:null},asgAt=0,gRid='',gKey='',gvNext='';
 function setAsg(a){asg=a||null;$('#asgNow').hidden=!asg;$('#asgT').textContent=asg?(asg.ps?'Báo cáo công trình phát sinh: ':'Báo cáo cho việc được giao: ')+asg.text:''}
 $('#asgX').onclick=()=>{setAsg(null);refresh();saveDraft()};
+/* Giám đốc giao Phó Giám đốc nào thì chỉ người đó thấy việc công ty (cả chuỗi bên dưới); việc tự nhập thì người nhập thấy; Giám đốc thấy hết */
+function onlyMine(){if(me.role!=='PGĐ'||!A.given)return;const c=A.given.filter(a=>a.cty),see=new Set(c.filter(a=>a.toId===me.id||a.from===me.name).map(a=>a.root)),all=new Set(c.map(a=>a.root));
+  A.given=A.given.filter(a=>!all.has(a.root)||see.has(a.root))}
 async function loadAsg(){
   const id=me.id;asgAt=Date.now();
-  try{const r=await run('getAssigned',id,pin);if(!me||me.id!==id)return;A=r;drawAsg()}
+  try{const r=await run('getAssigned',id,pin);if(!me||me.id!==id)return;A=r;onlyMine();drawAsg()}
   catch(e){if(me&&me.id===id&&isPgd()){$('#givenBox').hidden=false;$('#gvList').innerHTML='<span class="hint">'+esc(errMsg(e))+'</span>'}}
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&me&&Date.now()-asgAt>60000&&!$('.rep:not([hidden])'))loadAsg()});
