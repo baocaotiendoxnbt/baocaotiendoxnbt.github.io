@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <script>
 /* mở trang hoặc quay lại trang: có bản mới thì tự tải lại, không đụng tới phiếu đang nhập */
-(function(){var V='49';
+(function(){var V='50';
 function chk(){fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V}).then(function(t){t=t.trim();
   if(!/^\d+$/.test(t)||t===V||sessionStorage.getItem('xnbt_v')===t)return;
   var b=document.querySelector('#send'),g=document.querySelector('#gSend'),c=document.querySelector('#cSend'),h=document.querySelector('#hSend');
@@ -156,6 +156,7 @@ header.lg{display:grid;grid-template-columns:auto 1fr;column-gap:12px;align-item
 <div class="draft" id="draft" role="status" hidden><span id="draftT"></span><button type="button" id="draftX">Xóa, nhập mới</button></div>
 <div class="draft" id="asgNow" role="status" hidden><span id="asgT"></span><button type="button" id="asgX">Bỏ</button></div>
 <label for="fDate">Ngày làm việc</label><input type="date" id="fDate" required>
+<div id="boxWea" hidden><label for="fWea">Thời tiết</label><select id="fWea"><option value="">— Chọn thời tiết —</option><option>Nắng</option><option>Mưa</option><option>Bình thường</option></select></div>
 <div id="boxQl" hidden><label for="fQl">Công việc</label><select id="fQl"></select>
 <input id="fQlName" maxlength="200" placeholder="Nhập tên công việc" aria-label="Nhập tên công việc" style="margin-top:8px" hidden></div>
 <div id="boxType"><label for="fType">Công trình</label><select id="fType">
@@ -184,13 +185,15 @@ header.lg{display:grid;grid-template-columns:auto 1fr;column-gap:12px;align-item
 <label for="fHours">Giờ công</label><select id="fHours"></select>
 <label for="fMate">Người phối hợp <small>(chọn lần lượt từng người)</small></label><select id="fMate"></select>
 <div id="mates" class="chips"></div>
+<div id="boxTool" hidden><label for="fTool">Máy móc, dụng cụ thi công</label><input id="fTool" maxlength="500" placeholder="VD: máy hàn, máy khoan, palang, xe cẩu"></div>
 <label for="fPct">Tiến độ</label>
 <div class="pct"><select id="fPct"></select><span class="tag ok" id="pctOk" role="status" hidden>✓ Hoàn thành</span></div>
 <details class="mats" id="matBox"><summary><span id="matT">Vật tư sử dụng</span></summary>
 <div id="mats"></div>
 <button type="button" class="ghost" id="addMat">+ Thêm vật tư</button>
 </details>
-<label for="fIssue">Vướng mắc (ghi chú)</label><textarea id="fIssue" rows="2"></textarea>
+<div id="boxProp" hidden><label for="fProp">Kiến nghị</label><textarea id="fProp" rows="2" maxlength="1000" placeholder="Đề xuất của đội, để trống nếu không có"></textarea></div>
+<label for="fIssue">Vướng mắc (ghi chú)</label><textarea id="fIssue" rows="2" placeholder="Sự cố, hư hỏng, phát sinh và cách xử lý. Để trống nếu không có"></textarea>
 <div id="fFiles"></div>
 <div class="need" id="locNo" role="alert" hidden><b>Cần bật vị trí để gửi báo cáo</b>
 Phiếu chưa được gửi, nội dung vẫn còn nguyên. Hãy cho phép vị trí rồi bấm gửi lại:
@@ -315,7 +318,8 @@ function enter(){
 const QL=['Kiểm tra hiện trường','Lập báo cáo tuần/tháng/quý/năm','Lập kế hoạch tuần/tháng/quý/năm','Lập kế hoạch vật tư','Nhận, nhập vật tư'];
 $('#fQl').innerHTML='<option value="">— Chọn công việc —</option>'+QL.map(x=>`<option>${x}</option>`).join('')+'<option value="*">Công việc khác (tự nhập)</option>';
 $('#fQl').onchange=()=>onType();
-const FIELDS=['#fQl','#fQlName','#fType','#fTask','#fPlant','#fPlantName','#fDev','#fAsset','#fProj','#fProjName','#fPs','#fDone','#fHours','#fPct','#fIssue'];
+const FIELDS=['#fQl','#fQlName','#fType','#fTask','#fPlant','#fPlantName','#fDev','#fAsset','#fProj','#fProjName','#fPs','#fDone','#fHours','#fPct','#fIssue','#fWea','#fTool','#fProp'];
+const nkBt=()=>!!me&&NKBT.includes(me.team)&&type()!=='ql';
 let asg=null;
 const draftKey=()=>'xnbt_nhap_'+me.id;
 const readMats=()=>$$('#mats .mat').map(r=>{const i=r.querySelectorAll('input');return{n:i[0].value.trim(),u:i[1].value.trim(),q:i[2].value}});
@@ -345,7 +349,7 @@ function openDraft(){
 $('#f').addEventListener('input',saveDraft);$('#f').addEventListener('change',saveDraft);
 $('#draftX').onclick=()=>{rid=ridKey='';ls.set(draftKey(),null);resetForm();$('#fDate').value=D.today};
 const type=()=>me&&isTr()?'ql':asg&&asg.cont?asg.y:asg&&asg.ps?'ps':$('#fType').value;
-function onType(){const y=type();$('#boxQl').hidden=y!=='ql';$('#matBox').hidden=y==='ql';$('#boxType').hidden=y==='ql'||!!(asg&&asg.ps);$('#fQlName').hidden=$('#fQl').value!=='*';$('#boxBd').hidden=y!=='bd';$('#boxLd').hidden=y!=='ld';$('#boxPs').hidden=y!=='ps';if(asg&&asg.cont)['#boxQl','#boxType','#boxBd','#boxLd','#boxPs'].forEach(q=>$(q).hidden=true);onProj();onTask()}
+function onType(){const y=type();$('#boxWea').hidden=$('#boxTool').hidden=$('#boxProp').hidden=!nkBt();$('#boxQl').hidden=y!=='ql';$('#matBox').hidden=y==='ql';$('#boxType').hidden=y==='ql'||!!(asg&&asg.ps);$('#fQlName').hidden=$('#fQl').value!=='*';$('#boxBd').hidden=y!=='bd';$('#boxLd').hidden=y!=='ld';$('#boxPs').hidden=y!=='ps';if(asg&&asg.cont)['#boxQl','#boxType','#boxBd','#boxLd','#boxPs'].forEach(q=>$(q).hidden=true);onProj();onTask()}
 function onProj(){$('#fProjName').hidden=$('#fProj').value!=='*'}
 function fillMates(){const has=$$('#mates button').map(b=>b.dataset.id),l=D.staff.filter(s=>s.id!==me.id&&!has.includes(s.id)).sort((a,b)=>a.name.localeCompare(b.name,'vi'));
   const g=(n,x)=>x.length?`<optgroup label="${esc(n)}">`+x.map(s=>`<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('')+'</optgroup>':'';
@@ -404,16 +408,18 @@ $('#f').addEventListener('submit',async e=>{
   const ql=y!=='ql'?'':$('#fQl').value==='*'?$('#fQlName').value.trim():$('#fQl').value;
   const work=!!(task||pname||ql),need=y==='ql'?($('#fQl').value?'Nhập tên công việc':'Chọn công việc'):y==='bd'?'Chọn công việc':y==='ld'?'Chọn hoặc nhập tên công trình':'Nhập công trình phát sinh';
   if(!work&&!(asg&&asg.cont)){toast(need,1);return}
+  if(nkBt()&&!$('#fWea').value){toast('Chọn thời tiết',1);$('#fWea').focus();return}
   if($('#fPct').value===''){toast('Chọn tiến độ',1);$('#fPct').focus();return}
   const o={staff:me.id,pin,date:$('#fDate').value,type:y,projectId:pj?pj.id:'',projectName:pname,task,taskName:ql||(t?t.name:''),unit:t?t.u:'',
     plant:$('#fPlant').value==='*'?$('#fPlantName').value.trim():$('#fPlant').value,device:$('#fDev').value.trim(),asset:$('#fAsset').value.trim(),done:$('#fDone').value.trim(),hours:$('#fHours').value,mates:$$('#mates button').map(b=>b.dataset.id),pct:$('#fPct').value,issue:$('#fIssue').value.trim(),
+    wea:nkBt()?$('#fWea').value:'',tools:nkBt()?$('#fTool').value.trim():'',prop:nkBt()?$('#fProp').value.trim():'',
     assign:asg?asg.id:'',cont:asg&&asg.cont||'',
     mats:ql?[]:readMats().filter(m=>m.n)};
   const key=JSON.stringify({...o,pin:'',f:fpList($('#fFiles .fp')).map(x=>x.f.name+x.f.size)});if(key!==ridKey){rid=newRid();ridKey=key}
   o.rid=rid;saveDraft();
   try{if(!await addLoc(o,$('#send')))return;
     $('#send').disabled=true;o.files=await fpSend($('#fFiles .fp'),$('#send'));$('#send').textContent='Đang gửi…';const res=await run('submit',o);rid=ridKey='';ls.set(draftKey(),null);if(t)t.done+=(res&&res.qty||0);
-    const keep=[y,$('#fPlant').value,$('#fPlantName').value];resetForm();[$('#fType').value,$('#fPlant').value,$('#fPlantName').value]=keep;refresh();
+    const keep=[y,$('#fPlant').value,$('#fPlantName').value,$('#fWea').value];resetForm();[$('#fType').value,$('#fPlant').value,$('#fPlantName').value,$('#fWea').value]=keep;refresh();
     toast(o.loc.err?'Đã gửi báo cáo ✓ (không có vị trí, đã ghi lý do)':'Đã gửi báo cáo ✓');loadMine();loadAsg();window.scrollTo({top:0,behavior:'smooth'})}
   catch(err){toast('Chưa gửi được: '+errMsg(err),1)}
   finally{$('#send').disabled=false;$('#send').textContent='Gửi báo cáo'}
@@ -528,12 +534,12 @@ function drawGiven(){
 }
 /* ---------- xuất Excel nhật ký công việc: tự tạo file .xlsx ngay trên máy, không gửi dữ liệu đi đâu ---------- */
 const crcT=Array.from({length:256},(_,n)=>{for(let k=0;k<8;k++)n=n&1?0xEDB88320^(n>>>1):n>>>1;return n>>>0});
-function zipStore(files){const te=new TextEncoder(),out=[],dir=[];let off=0;
+function zipStore(files,mime){const te=new TextEncoder(),out=[],dir=[];let off=0;
   const u=(v,n)=>Array.from({length:n},(_,i)=>(v>>>(8*i))&255);
   for(const[name,txt]of files){const nm=te.encode(name),d=te.encode(txt);let c=~0;for(const b of d)c=crcT[(c^b)&255]^(c>>>8);c=~c>>>0;
     const h=[...u(20,2),...u(2048,2),...u(0,2),...u(0,2),...u(33,2),...u(c,4),...u(d.length,4),...u(d.length,4),...u(nm.length,2),...u(0,2)];
     out.push(new Uint8Array([80,75,3,4,...h]),nm,d);dir.push(new Uint8Array([80,75,1,2,20,0,...h,...u(0,2),...u(0,2),...u(0,2),...u(0,4),...u(off,4)]),nm);off+=30+nm.length+d.length}
-  const sz=dir.reduce((t,x)=>t+x.length,0);return new Blob([...out,...dir,new Uint8Array([80,75,5,6,0,0,0,0,...u(files.length,2),...u(files.length,2),...u(sz,4),...u(off,4),0,0])],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})}
+  const sz=dir.reduce((t,x)=>t+x.length,0);return new Blob([...out,...dir,new Uint8Array([80,75,5,6,0,0,0,0,...u(files.length,2),...u(files.length,2),...u(sz,4),...u(off,4),0,0])],{type:mime})}
 /* kiểu ô: 0 thường, 1 tên bảng, 2 tiêu đề cột, 3 chữ, 4 giữa, 5 ngày, 6 nhãn đậm, 7 chữ ký, 8 số, 9 ghi chú, 10 tổng, 11 phần trăm, 12 chữ không viền có xuống dòng */
 const XST=(()=>{const f=(b,z,i)=>`<font>${b?'<b/>':''}${i?'<i/>':''}<sz val="${z}"/><name val="Times New Roman"/></font>`,al=(h,v='center')=>`<alignment horizontal="${h}" vertical="${v}" wrapText="1"/>`,x=(fo,fi,bo,n,a)=>`<xf numFmtId="${n}" fontId="${fo}" fillId="${fi}" borderId="${bo}" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyNumberFormat="1" applyAlignment="1">${a}</xf>`,s='<left style="thin"/><right style="thin"/><top style="thin"/><bottom style="thin"/><diagonal/>';
   return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="1"><numFmt numFmtId="164" formatCode="dd/mm/yyyy"/></numFmts><fonts count="4">${f(0,12)}${f(1,12)}${f(1,16)}${f(0,11,1)}</fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFD9E6F2"/></patternFill></fill></fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border>${s}</border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="13">${x(0,0,0,0,al('left'))}${x(2,0,0,0,al('center'))}${x(1,2,1,0,al('center'))}${x(0,0,1,0,al('left','top'))}${x(0,0,1,0,al('center','top'))}${x(0,0,1,164,al('center','top'))}${x(1,0,0,0,'<alignment horizontal="left" vertical="top"/>')}${x(1,0,0,0,al('center','top'))}${x(0,0,1,0,al('center','top'))}${x(3,0,0,0,al('left','top'))}${x(1,0,1,0,al('center'))}${x(0,0,1,9,al('center','top'))}${x(0,0,0,0,al('left','top'))}</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`})();
@@ -550,9 +556,9 @@ function xlsx(rows,widths,head,sheet){const x=s=>esc(String(s).replace(/[\u0000-
     ['xl/workbook.xml',`${H}<workbook xmlns="${M}" xmlns:r="${R}"><sheets><sheet name="${x(sheet)}" sheetId="1" r:id="rId1"/></sheets><definedNames><definedName name="_xlnm.Print_Titles" localSheetId="0">'${x(sheet)}'!$${head}:$${head}</definedName></definedNames></workbook>`],
     ['xl/_rels/workbook.xml.rels',`${H}<Relationships xmlns="${P}/relationships"><Relationship Id="rId1" Type="${R}/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="${R}/styles" Target="styles.xml"/></Relationships>`],
     ['xl/styles.xml',XST],
-    ['xl/worksheets/sheet1.xml',`${H}<worksheet xmlns="${M}"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><cols>${widths.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>${body}</sheetData>${mg.length?`<mergeCells count="${mg.length}">${mg.map(z=>`<mergeCell ref="${z}"/>`).join('')}</mergeCells>`:''}<pageMargins left="0.5" right="0.4" top="0.5" bottom="0.5" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/></worksheet>`]])}
+    ['xl/worksheets/sheet1.xml',`${H}<worksheet xmlns="${M}"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><cols>${widths.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>${body}</sheetData>${mg.length?`<mergeCells count="${mg.length}">${mg.map(z=>`<mergeCell ref="${z}"/>`).join('')}</mergeCells>`:''}<pageMargins left="0.5" right="0.4" top="0.5" bottom="0.5" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/></worksheet>`]],'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')}
 /* ids: các dòng giao việc của một công việc, từ cấp trên xuống người làm */
-const xlBtn=l=>canGive()&&l.some(a=>a.log&&a.log.length)?`<button type="button" class="xl" data-ids="${esc(l.map(a=>a.id).join(','))}">⬇ Xuất Excel nhật ký</button>`:'';
+const xlBtn=l=>canGive()&&l.some(a=>a.log&&a.log.length)?[['w','⬇ Xuất nhật ký thi công (Word)'],['x','⬇ Xuất bảng tổng hợp (Excel)']].map(([k,t])=>`<button type="button" class="xl" data-k="${k}" data-ids="${esc(l.map(a=>a.id).join(','))}">${t}</button>`).join(''):'';
 function xuatNhatKy(ids){
   const all=[...(A.given||[]),...A.mine,...(A.fin||[])],l=ids.map(i=>all.find(a=>a.id===i)).filter(Boolean),a0=l[0],W=[5,12,20,20,44,9,9,24,24,24,17,21],n=W.length-1,rows=[],line=(c,m,h)=>rows.push({c,m,h});
   const wk=l.filter(a=>a.log&&a.log.length),es=wk.flatMap(a=>a.log.map(x=>({...x,by:x.by||a.to}))).sort((x,y)=>x.d.localeCompare(y.d)),low=l.filter(a=>!a.cty),run1=low.length?low:l;
@@ -572,11 +578,46 @@ function xuatNhatKy(ids){
   if(ck.length){line([]);kv('Kiểm tra, xác nhận:',ck.join('\n'))}
   line([]);line([['Người thực hiện',7],null,null,null,['Tổ, đội trưởng',7],null,null,null,['Ban Giám đốc Xí nghiệp',7]],[[0,3],[4,7],[8,n]]);line([['(Ký, ghi rõ họ tên)',7],null,null,null,['(Ký, ghi rõ họ tên)',7],null,null,null,['(Ký, ghi rõ họ tên)',7]],[[0,3],[4,7],[8,n]]);line([],null,70);
   line([['Xuất ngày '+dmy(D.today)+' từ hệ thống Báo cáo tiến độ XNBT, theo các phiếu đã gửi.',9]],[[0,n]]);
-  const u=URL.createObjectURL(xlsx(rows,W,head,'Nhật ký')),e=document.createElement('a');e.href=u;e.download='Nhat ky - '+flat(a0.text).replace(/[^a-z0-9]+/g,' ').trim().slice(0,60)+' - '+D.today+'.xlsx';document.body.append(e);e.click();e.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);toast('Đã xuất file Excel ✓')}
+  taiFile(xlsx(rows,W,head,'Nhật ký'),a0.text,'Nhat ky','xlsx');toast('Đã xuất file Excel ✓')}
 const LOAIT={bd:'Bảo dưỡng định kỳ',ld:'Lắp đặt công trình mới / cải tạo',ps:'Công trình phát sinh'};
-document.addEventListener('click',e=>{const b=e.target.closest('.xl');if(b){try{xuatNhatKy(b.dataset.ids.split(','))}catch(err){toast('Chưa xuất được: '+errMsg(err),1)}}});
+document.addEventListener('click',e=>{const b=e.target.closest('.xl');if(b){try{(b.dataset.k==='w'?xuatWord:xuatNhatKy)(b.dataset.ids.split(','))}catch(err){toast('Chưa xuất được: '+errMsg(err),1)}}});
+/* ---------- xuất nhật ký thi công ra Word, đúng mẫu "Tình hình thi công hàng ngày": mỗi ngày một trang ---------- */
+const NKBT=['Đội BT SXN']; /* đội ghi thêm thời tiết, dụng cụ, kiến nghị trên phiếu */
+function docx(days){
+  const x=s=>esc(String(s).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,'')),F='<w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:cs="Times New Roman"/>',Z='<w:sz w:val="26"/><w:szCs w:val="26"/><w:lang w:val="vi-VN"/>';
+  const rp=k=>`<w:rPr>${F}${/b/.test(k)?'<w:b/><w:bCs/>':''}${/i/.test(k)?'<w:i/>':''}${Z}</w:rPr>`,r=(t,k='')=>`<w:r>${rp(k)}${String(t).split('\t').map(s=>`<w:t xml:space="preserve">${x(s)}</w:t>`).join('<w:tab/>')}</w:r>`,ck=on=>`<w:r>${rp('')}<w:sym w:font="Wingdings 2" w:char="${on?'F052':'F0A3'}"/></w:r>`;
+  const p=(c,jc,line,ex='',ind='')=>`<w:p><w:pPr>${ex}<w:spacing w:after="0" w:line="${line}" w:lineRule="auto"/>${ind}<w:jc w:val="${jc}"/>${rp('')}</w:pPr>${c}</w:p>`;
+  const tr=(c,h=197,line=264)=>`<w:tr><w:trPr><w:cantSplit/><w:trHeight w:val="${h}"/><w:jc w:val="right"/></w:trPr><w:tc><w:tcPr><w:tcW w:w="9633" w:type="dxa"/><w:vAlign w:val="center"/></w:tcPr>${p(c,line===264?'both':'left',line)}</w:tc></w:tr>`;
+  /* chữ dài chiếm mấy dòng thì bớt bấy nhiêu dòng trống, để vẫn vừa một trang như mẫu */
+  const fill=(l,n)=>{const u=l.reduce((t,s)=>t+Math.max(1,Math.ceil(s.length/76)),0);return l.map(s=>tr(r(s))).join('')+tr('').repeat(Math.max(0,n-u))};
+  const h284='<w:ind w:hanging="284"/>',bd=(t,v)=>`<w:${t} w:val="${v}" w:sz="4" w:space="0" w:color="auto"/>`,no=['top','left','bottom','right','insideH','insideV'].map(t=>`<w:${t} w:val="none" w:sz="0" w:space="0" w:color="auto"/>`).join('');
+  const page=(d,i)=>{const[y,m,g]=d.d.split('-');return p(r('TÌNH HÌNH THI CÔNG HÀNG NGÀY','b'),'center',360,i?'<w:pageBreakBefore/>':'')+p(r(`Ngày ${g} tháng ${m} năm ${y}`,'i'),'right',360)+p('','both',276)
+    +p(r('Công trình','b')+r(': '+d.ct),'both',276,'',h284)+p(r('Hạng mục','b')+r(': '+d.hm),'both',276,'',h284)+p('','both',276)
+    +`<w:tbl><w:tblPr><w:tblW w:w="9633" w:type="dxa"/><w:jc w:val="right"/><w:tblBorders>${bd('top','single')}${bd('left','single')}${bd('bottom','single')}${bd('right','single')}${bd('insideH','dotted')}${bd('insideV','dotted')}</w:tblBorders><w:tblLook w:val="01E0"/></w:tblPr><w:tblGrid><w:gridCol w:w="9633"/></w:tblGrid>`
+    +tr(r('      * Thời tiết:      \t','b')+r('Nắng\t')+ck(d.wea==='Nắng')+r('               \t      ')+r('Mưa  ')+ck(d.wea==='Mưa')+r('\t                  ')+r('Bình thường   ')+ck(d.wea==='Bình thường'),581,312)
+    +tr(r('* Nhân lực, thiết bị thi công:','b'),581)+tr(r('Nhân lực: '+d.nl),337)+tr(r('Thiết bị: '+d.tb),337)+tr(r('*Tình hình thi công:','b'),351)+fill(d.th,14)
+    +tr(r('*Các sự cố, hư hỏng, tai nạn lao động, các vấn đề phát sinh khác và biện pháp khắc phục, xử lý trong quá trình thi công xây dựng công trình:','b'))+fill(d.sc,2)
+    +tr(r('*Các kiến nghị của nhà thầu thi công xây dựng, giám sát thi công xây dựng:','b'),307)+fill(d.kn,3)
+    +tr(r('*Những ý kiến về việc giải quyết các vấn đề phát sinh trong quá trình thi công xây dựng của các bên có liên quan:','b'),544)+tr('',381)+tr('',381)+tr('',206)+'</w:tbl>'
+    +`<w:tbl><w:tblPr><w:tblStyle w:val="TableGrid"/><w:tblW w:w="10449" w:type="dxa"/><w:tblInd w:w="-426" w:type="dxa"/><w:tblBorders>${no}</w:tblBorders></w:tblPr><w:tblGrid><w:gridCol w:w="3685"/><w:gridCol w:w="6764"/></w:tblGrid><w:tr><w:tc><w:tcPr><w:tcW w:w="3685" w:type="dxa"/></w:tcPr><w:p><w:pPr><w:spacing w:before="120" w:after="0"/><w:ind w:left="-540" w:firstLine="28"/></w:pPr>${r('ĐĐ     ĐƠN VỊ GIÁM SÁT','b')}</w:p></w:tc><w:tc><w:tcPr><w:tcW w:w="6764" w:type="dxa"/></w:tcPr><w:p><w:pPr><w:spacing w:before="120" w:after="0"/><w:jc w:val="center"/></w:pPr>${r('                                          ĐƠN VỊ THI CÔNG      ','b')}</w:p></w:tc></w:tr></w:tbl>`};
+  const H='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',R='http://schemas.openxmlformats.org/officeDocument/2006/relationships',P='http://schemas.openxmlformats.org/package/2006',W='xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"',A='application/vnd.openxmlformats-officedocument.wordprocessingml.';
+  return zipStore([['[Content_Types].xml',`${H}<Types xmlns="${P}/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="${A}document.main+xml"/><Override PartName="/word/styles.xml" ContentType="${A}styles+xml"/><Override PartName="/word/settings.xml" ContentType="${A}settings+xml"/></Types>`],
+    ['_rels/.rels',`${H}<Relationships xmlns="${P}/relationships"><Relationship Id="rId1" Type="${R}/officeDocument" Target="word/document.xml"/></Relationships>`],
+    ['word/_rels/document.xml.rels',`${H}<Relationships xmlns="${P}/relationships"><Relationship Id="rId1" Type="${R}/styles" Target="styles.xml"/><Relationship Id="rId2" Type="${R}/settings" Target="settings.xml"/></Relationships>`],
+    ['word/settings.xml',`${H}<w:settings ${W}><w:defaultTabStop w:val="720"/><w:characterSpacingControl w:val="doNotCompress"/><w:compat><w:compatSetting w:name="compatibilityMode" w:uri="http://schemas.microsoft.com/office/word" w:val="15"/></w:compat></w:settings>`],
+    ['word/styles.xml',`${H}<w:styles ${W}><w:docDefaults><w:rPrDefault><w:rPr>${F}<w:sz w:val="22"/><w:szCs w:val="22"/><w:lang w:val="vi-VN"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="160" w:line="259" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style><w:style w:type="table" w:default="1" w:styleId="TableNormal"><w:name w:val="Normal Table"/><w:uiPriority w:val="99"/><w:semiHidden/><w:unhideWhenUsed/><w:tblPr><w:tblInd w:w="0" w:type="dxa"/><w:tblCellMar><w:top w:w="0" w:type="dxa"/><w:left w:w="108" w:type="dxa"/><w:bottom w:w="0" w:type="dxa"/><w:right w:w="108" w:type="dxa"/></w:tblCellMar></w:tblPr></w:style><w:style w:type="table" w:styleId="TableGrid"><w:name w:val="Table Grid"/><w:basedOn w:val="TableNormal"/><w:uiPriority w:val="39"/></w:style></w:styles>`],
+    ['word/document.xml',`${H}<w:document ${W}><w:body>${days.map(page).join('')}<w:p><w:pPr><w:spacing w:after="0" w:line="20" w:lineRule="exact"/><w:rPr><w:sz w:val="2"/></w:rPr></w:pPr></w:p><w:sectPr><w:pgSz w:w="11907" w:h="16840"/><w:pgMar w:top="1134" w:right="907" w:bottom="1134" w:left="1418" w:header="720" w:footer="720" w:gutter="0"/><w:cols w:space="720"/><w:docGrid w:linePitch="381"/></w:sectPr></w:body></w:document>`]],A+'document')}
+/* gộp phiếu của mọi người cùng làm một việc theo từng ngày */
+function nhatKyNgay(ids){
+  const all=[...(A.given||[]),...A.mine,...(A.fin||[])],l=ids.map(i=>all.find(a=>a.id===i)).filter(Boolean),ct=l[0].text,es=l.flatMap(a=>(a.log||[]).map(x=>({...x,by:x.by||a.to,viec:a.text})));
+  const u=a=>[...new Set(a.map(s=>String(s||'').trim()).filter(Boolean))],ln=s=>String(s||'').split('\n').map(t=>t.trim()).filter(Boolean);
+  return [...new Set(es.map(x=>x.d))].sort().map(d=>{const e=es.filter(x=>x.d===d),by=u(e.map(x=>x.by)),ng=u(e.flatMap(x=>[x.by,...String(x.mates||'').split(',')])),one=by.length<2,pre=(x,t)=>one?t:x.by+': '+t,g=k=>e.flatMap(x=>ln(x[k]).map((t,i)=>i?t:pre(x,t)));
+    return{d,ct,hm:u(e.map(x=>x.obj||(x.viec!==ct?x.viec:''))).join('; '),wea:(e.filter(x=>x.wea).at(-1)||{}).wea||'',nl:`${ng.length} người: ${ng.join(', ')}`,tb:u(e.map(x=>x.tools)).join('; '),
+      th:[...g('done'),...e.filter(x=>(x.vt||[]).length).map(x=>pre(x,'Vật tư sử dụng: '+x.vt.map(v=>`${v[0]} ${fmt(v[1])} ${v[2]}`.trim()).join('; '))),...e.filter(x=>x.pct!=='').map(x=>pre(x,`Tiến độ đến cuối ngày: ${x.pct}%`))],sc:g('issue'),kn:g('prop')}})}
+function xuatWord(ids){const n=nhatKyNgay(ids);if(!n.length)return;taiFile(docx(n),n[0].ct,'Nhat ky thi cong','docx');toast('Đã xuất file Word ✓')}
+function taiFile(b,ten,dau,duoi){const u=URL.createObjectURL(b),e=document.createElement('a');e.href=u;e.download=dau+' - '+flat(ten).replace(/[^a-z0-9]+/g,' ').trim().slice(0,60)+' - '+D.today+'.'+duoi;document.body.append(e);e.click();e.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}
 /* báo cáo từng ngày của một công việc, theo thứ tự thời gian; nhiều ngày thì các ngày đầu thu gọn */
-const dayRow=x=>`<li class="${x.st==='Hoàn thành'?'ok':x.issue?'bad':''}"><b>${thu(x.d)}, ${dmy(x.d)}</b>${x.pct!==''?`<span class="tag ${x.st==='Hoàn thành'?'ok':'dl'}">${x.pct}%</span>`:''}${x.issue?VM:''}${x.done?`<p>${esc(x.done)}</p>`:''}<small>${[x.hours?fmt(x.hours)+' giờ':'',x.mates?'Phối hợp: '+esc(x.mates):''].filter(Boolean).join(' · ')}</small>${x.issue?`<p>Vướng mắc: ${esc(x.issue)}</p>`:''}${fileRow(x.files)}</li>`;
+const dayRow=x=>`<li class="${x.st==='Hoàn thành'?'ok':x.issue?'bad':''}"><b>${thu(x.d)}, ${dmy(x.d)}</b>${x.pct!==''?`<span class="tag ${x.st==='Hoàn thành'?'ok':'dl'}">${x.pct}%</span>`:''}${x.issue?VM:''}${x.done?`<p>${esc(x.done)}</p>`:''}<small>${[x.hours?fmt(x.hours)+' giờ':'',x.mates?'Phối hợp: '+esc(x.mates):'',x.wea?'Thời tiết: '+esc(x.wea):'',x.tools?'Dụng cụ: '+esc(x.tools):''].filter(Boolean).join(' · ')}</small>${x.issue?`<p>Vướng mắc: ${esc(x.issue)}</p>`:''}${x.prop?`<p>Kiến nghị: ${esc(x.prop)}</p>`:''}${fileRow(x.files)}</li>`;
 function dayLog(l,n=5){const h=l.length>n+1?l.slice(0,-n):[];return (h.length?`<details class="dlx"><summary>${h.length} ngày trước đó</summary><ol class="dlg">${h.map(dayRow).join('')}</ol></details>`:'')+`<ol class="dlg">${l.slice(h.length).map(dayRow).join('')}</ol>`}
 const nDay=l=>new Set(l.map(x=>x.d)).size;
 function whoRow(a,sub){const lg=a.log||[];if(lg.length)return `<div class="wk"><div>${esc(a.to)} ${asgTag(a)}${sub||''}</div>${a.mine&&a.st!=='Hoàn thành'?`<button type="button" class="del" data-id="${esc(a.id)}" aria-label="Hủy việc của ${esc(a.to)}">Hủy</button>`:''}</div>${dayLog(lg)}${ktLine(a)}`;
