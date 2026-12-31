@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <script>
 /* mở trang hoặc quay lại trang: có bản mới thì tự tải lại, không đụng tới phiếu đang nhập */
-(function(){var V='50';
+(function(){var V='51';
 function chk(){fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V}).then(function(t){t=t.trim();
   if(!/^\d+$/.test(t)||t===V||sessionStorage.getItem('xnbt_v')===t)return;
   var b=document.querySelector('#send'),g=document.querySelector('#gSend'),c=document.querySelector('#cSend'),h=document.querySelector('#hSend');
@@ -262,10 +262,16 @@ const API='https://script.google.com/macros/s/AKfycbysOZl3IjHTFoYhUbMzFAIxyZdYM7
 /* Mở trong Apps Script thì gọi thẳng; mở ở trang riêng thì gửi qua cổng doPost. */
 const run=typeof google!=='undefined'&&google.script&&google.script.run
   ?(fn,...a)=>new Promise((ok,no)=>google.script.run.withSuccessHandler(ok).withFailureHandler(e=>no(e))[fn](...a))
-  :async(fn,...a)=>{let r;try{r=await(await fetch(API,{method:'POST',body:JSON.stringify({fn,args:a})})).json()}catch(e){throw new Error('Không kết nối được, kiểm tra mạng rồi thử lại.')}if(r.error)throw new Error(r.error);return r.ok};
+  :async(fn,...a)=>{let r;try{r=await(await fetch(API,{method:'POST',body:JSON.stringify({fn,args:a,v:D&&D.ma||1})})).json()}catch(e){throw new Error('Không kết nối được, kiểm tra mạng rồi thử lại.')}if(r.error)throw new Error(r.error);return r.ok};
 const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const isTr=()=>['Đội trưởng','Tổ trưởng'].includes(me.role); // chỉ tổ, đội trưởng có mục điều hành
 let D=null,me=null,pin='',rid='',ridKey='';
+/* đổi bộ mã nhân sự 31/12/2026: tài khoản và phiếu nhập dở đang lưu trên máy theo mã cũ thì chuyển sang mã mới, làm một lần */
+const MA2={8:'NV006',9:'NV007',10:'NV008',11:'NV009',15:'NV010',23:'NV011',24:'NV012',25:'NV013',30:'NV014',31:'NV015',32:'NV016',33:'NV017',34:'NV018',35:'NV019',36:'NV020',26:'NV021',27:'NV022',28:'NV023',29:'NV024',37:'NV025',16:'NV026',38:'NV027',39:'NV028',40:'NV029',41:'NV030',42:'NV031',43:'NV032',44:'NV033',45:'NV034',46:'NV035',47:'NV036',48:'NV037',49:'NV038',50:'NV039',17:'NV040',7:'NV041',18:'NV042',19:'NV043',20:'NV044',21:'NV045',22:'NV046',13:'BGD01',12:'BGD02',14:'BGD03'};
+function doiMa(){if(D.ma!==2||ls.get('xnbt_ma')===2)return;const m=i=>(/^NV\d+$/.test(i)&&MA2[+i.slice(2)])||i,me0=ls.get('xnbt_me'),l=[];
+  try{Object.keys(localStorage).forEach(k=>{const x=/^(xnbt_(?:nhap|dh)_)(NV\d+)$/.exec(k);if(x)l.push([k,x[1]+m(x[2]),ls.get(k)])})}catch(e){}
+  l.forEach(x=>ls.set(x[0],null));l.forEach(x=>{if(x[2]&&x[2].mates)x[2].mates=x[2].mates.map(m);ls.set(x[1],x[2])});
+  if(me0)ls.set('xnbt_me',{...me0,id:m(me0.id)});ls.set('xnbt_ma',2)}
 const newRid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,10);
 async function signIn(id,p){const r=await run('login',id,p);me=r;pin=p;D.projects=r.projects;D.recv=r.recv||[];D.tasks=r.tasks;D.plants=r.plants}
 
@@ -896,7 +902,7 @@ $('#kpList').addEventListener('submit',async e=>{e.preventDefault();const f=e.ta
 
 /* ---------- khởi động ---------- */
 run('getInit').then(async d=>{
-  D=d;$('#fDate').value=d.today;
+  D=d;doiMa();$('#fDate').value=d.today;
   $('#lTeam').innerHTML=d.teams.map(t=>`<option>${esc(t)}</option>`).join('');fillNames();
   const saved=ls.get('xnbt_me');
   if(saved){try{await signIn(saved.id,saved.pin);enter();return}catch(e){if(!/PIN|danh sách/.test(errMsg(e)))throw e;ls.set('xnbt_me',null)}}
