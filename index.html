@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <script>
 /* mở trang hoặc quay lại trang: có bản mới thì tự tải lại, không đụng tới phiếu đang nhập */
-(function(){var V='51';
+(function(){var V='52';
 function chk(){fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():V}).then(function(t){t=t.trim();
   if(!/^\d+$/.test(t)||t===V||sessionStorage.getItem('xnbt_v')===t)return;
   var b=document.querySelector('#send'),g=document.querySelector('#gSend'),c=document.querySelector('#cSend'),h=document.querySelector('#hSend');
@@ -301,7 +301,8 @@ async function openFile(b){if(b.disabled)return;const h=b.innerHTML;b.disabled=t
   catch(e){toast(errMsg(e),1)}finally{b.disabled=false;b.innerHTML=h}}
 
 /* ---------- đăng nhập ---------- */
-function fillNames(){const t=$('#lTeam').value;$('#lName').innerHTML='<option value="">— Chọn tên —</option>'+D.staff.filter(s=>s.team===t).sort((a,b)=>a.name.localeCompare(b.name,'vi')).map(s=>`<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('')}
+/* danh sách người luôn theo thứ tự của sheet NhanSu: trưởng đứng đầu tổ, đội */
+function fillNames(){const t=$('#lTeam').value;$('#lName').innerHTML='<option value="">— Chọn tên —</option>'+D.staff.filter(s=>s.team===t).map(s=>`<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('')}
 $('#lTeam').onchange=fillNames;
 $('#login').addEventListener('submit',async e=>{e.preventDefault();const id=$('#lName').value;if(!id){toast('Chọn tên của bạn',1);return}
   try{await signIn(id,$('#lPin').value);ls.set('xnbt_me',{id,pin});enter()}catch(err){toast(errMsg(err),1)}});
@@ -357,7 +358,7 @@ $('#draftX').onclick=()=>{rid=ridKey='';ls.set(draftKey(),null);resetForm();$('#
 const type=()=>me&&isTr()?'ql':asg&&asg.cont?asg.y:asg&&asg.ps?'ps':$('#fType').value;
 function onType(){const y=type();$('#boxWea').hidden=$('#boxTool').hidden=$('#boxProp').hidden=!nkBt();$('#boxQl').hidden=y!=='ql';$('#matBox').hidden=y==='ql';$('#boxType').hidden=y==='ql'||!!(asg&&asg.ps);$('#fQlName').hidden=$('#fQl').value!=='*';$('#boxBd').hidden=y!=='bd';$('#boxLd').hidden=y!=='ld';$('#boxPs').hidden=y!=='ps';if(asg&&asg.cont)['#boxQl','#boxType','#boxBd','#boxLd','#boxPs'].forEach(q=>$(q).hidden=true);onProj();onTask()}
 function onProj(){$('#fProjName').hidden=$('#fProj').value!=='*'}
-function fillMates(){const has=$$('#mates button').map(b=>b.dataset.id),l=D.staff.filter(s=>s.id!==me.id&&!has.includes(s.id)).sort((a,b)=>a.name.localeCompare(b.name,'vi'));
+function fillMates(){const has=$$('#mates button').map(b=>b.dataset.id),l=D.staff.filter(s=>s.id!==me.id&&!has.includes(s.id));
   const g=(n,x)=>x.length?`<optgroup label="${esc(n)}">`+x.map(s=>`<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('')+'</optgroup>':'';
   $('#fMate').innerHTML=`<option value="">${has.length?'— Chọn thêm người —':'— Chọn người phối hợp —'}</option>`+g(me.team,l.filter(s=>s.team===me.team))+D.teams.filter(t=>t!==me.team&&t!==BGD).map(t=>g(t,l.filter(s=>s.team===t))).join('')}
 $('#fMate').onchange=()=>{addMate($('#fMate').value);fillMates()};
@@ -521,6 +522,7 @@ function allJobs(){const top=new Set(A.given.filter(a=>a.cty).map(a=>a.root));re
 function grp(l){const m=new Map(),no={};
   l.forEach(a=>{const g=a.week+'|'+(isPgd()?a.team:''),k=[g,a.from,a.due,a.type,a.task,a.text,a.root].join('|');
     if(!m.has(k))m.set(k,{...a,g,no:no[g]=(no[g]||0)+1,who:[]});m.get(k).who.push(a)});
+  const at=new Map(D.staff.map((s,i)=>[s.id,i])),o=a=>at.has(a.toId)?at.get(a.toId):999;m.forEach(j=>j.who.sort((a,b)=>o(a)-o(b)));
   return [...m.values()]}
 const has=(j,k)=>k==='mg'?isNew(j.who):k==='sh'?soon(j.due)&&!has(j,'ht'):k==='vm'?j.who.some(a=>a.issue&&a.st!=='Hoàn thành'):k==='ht'?j.who.every(a=>asgSt(a)==='ht'):j.who.some(a=>asgSt(a)===k);
 function drawFilter(){
@@ -781,7 +783,7 @@ function initGive(){
 function gTeam(){$$('#gItems .gi').forEach(r=>{r.querySelector('.tk').innerHTML=gTasks();r.querySelector('.chips').innerHTML='';gPeople(r)})}
 /* người nhận riêng của từng dòng công việc */
 const gIds=r=>[...r.querySelectorAll('.chips button')].map(b=>b.dataset.id);
-const gRest=r=>D.staff.filter(s=>s.team===$('#gTeam').value&&s.id!==me.id&&!gIds(r).includes(s.id)).sort((a,b)=>a.name.localeCompare(b.name,'vi'));
+const gRest=r=>D.staff.filter(s=>s.team===$('#gTeam').value&&s.id!==me.id&&!gIds(r).includes(s.id));
 function gPeople(r){const l=gRest(r),has=gIds(r).length;r.querySelector('.to').innerHTML=`<option value="">${has?'— Chọn thêm người —':'— Chọn người nhận —'}</option>`+l.map(s=>`<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('')+(l.length>1?`<option value="*">${has?'Tất cả người còn lại':'Tất cả người trong đội'}</option>`:'')}
 function gPick(r){const v=r.querySelector('.to').value;(v==='*'?gRest(r):gRest(r).filter(s=>s.id===v)).forEach(s=>{const b=document.createElement('button');b.type='button';b.dataset.id=s.id;b.textContent=s.name+' ✕';b.setAttribute('aria-label','Bỏ '+s.name);b.onclick=()=>{b.remove();gPeople(r)};r.querySelector('.chips').append(b)});gPeople(r)}
 /* từng dòng công việc: mỗi dòng có nội dung và ngày hoàn thành riêng */
